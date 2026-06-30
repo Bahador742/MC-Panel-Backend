@@ -1,16 +1,17 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
 
 @Injectable()
 export class MailerService implements OnModuleInit {
   private transporter: Transporter;
 
-  constructor() {
+  constructor(private config:ConfigService) {
     this.transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
-        user: process.env.MAILER_USER,
-        pass: process.env.MAILER_PASS,
+        user: this.config.get("mailer.mailerUser"),
+        pass: this.config.get("mailer.mailerPass"),
       },
     });
   }

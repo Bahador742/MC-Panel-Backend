@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import { UsersService } from '../users/users.service';
 import { signInDTO } from 'src/type & schema/schema/auth';
@@ -8,6 +12,8 @@ import { RedisService } from 'src/services/redis/redis.service';
 import genCode from 'src/utils/gen-code';
 import { MailerService } from 'src/services/mailer/mailer.service';
 import genHash from 'src/utils/gen-hash';
+import { ConfigService } from '@nestjs/config';
+import { UserModel } from 'src/generated/prisma/models';
 
 @Injectable()
 export class AuthService {
@@ -17,25 +23,53 @@ export class AuthService {
     private users: UsersService,
     private jwt: JwtService,
     private mailer: MailerService,
+    private config: ConfigService,
   ) {}
 
-  async signRefreshToken(userId: number) {
+  private get jwtAccessConfig() {
+    return this.config.get('jwt.accessToken');
+  }
+
+  private get jwtRefreshConfig() {
+    return this.config.get('jwt.refreshToken');
+  }
+
+  private readonly redisKeys = {
+    userSession: (userId: number) => `user-session:${userId}`,
+    verificationCode: (email: string) => `verification-code:${email}`,
+  };
+
+  async signAccessToken(user: UserModel) {
+    const payload = {
+      sub: user.id,
+      permissions: user.permissions,
+      username: user.username,
+      email: user.email,
+      isAdmin: user.isAdmin,
+    };
+    return this.jwt.signAsync(payload, this.jwtAccessConfig);
+  }
+
+  async signRefreshToken(userId: number, sessionID?: string) {
     const refreshPayload = { sub: userId };
-    const refreshToken = await this.jwt.signAsync(refreshPayload, {
-      secret: 'oijhwuigewuctb78ewbt7vbgt76weg6ywebvwefvt7bt7',
-      expiresIn: '60d',
-    });
-    const sessionID = await genCode();
+    const refreshToken = await this.jwt.signAsync(
+      refreshPayload,
+      this.jwtRefreshConfig,
+    );
+    const generatedSessionID = await genCode();
     await this.redis.client.hSet(
-      `user-session:${userId}`,
-      sessionID,
+      this.redisKeys.userSession(userId),
+      sessionID ? sessionID : generatedSessionID,
       JSON.stringify({
         refreshToken,
         expiresAt: Date.now() + 60 * 24 * 60 * 60 * 1000,
         createdAt: Date.now(),
       }),
     );
-    return { sessionID, refreshToken };
+    return {
+      sessionID: sessionID ? sessionID : generatedSessionID,
+      refreshToken,
+    };
   }
 
   async signIn(data: signInDTO) {
@@ -45,11 +79,7 @@ export class AuthService {
     const isValid = await compare(data.password, user.password);
     if (!isValid) throw new BadRequestException("Passwords don't match");
 
-    const accessPayload = { sub: user.id, user };
-    const accessToken = await this.jwt.signAsync(accessPayload, {
-      secret: '0y8t87yni3u4y8jc8n13yn78cygbubguvbgyguwbgugfv',
-      expiresIn: '15m',
-    });
+    const accessToken = await this.signAccessToken(user);
     const { sessionID, refreshToken } = await this.signRefreshToken(user.id);
     return {
       accessToken,
@@ -58,8 +88,25 @@ export class AuthService {
     };
   }
 
-  async signOut({ userId, sessionID }: { userId: number; sessionID: string }) {
-    await this.redis.client.hDel(`user-session:${userId}`, sessionID);
+  async signOut({
+    refreshToken,
+    sessionID,
+  }: {
+    refreshToken: string;
+    sessionID: string;
+  }) {
+    try {
+      const payload = await this.jwt.verifyAsync(refreshToken, {
+        secret: this.jwtRefreshConfig.secret,
+      });
+      const userId = payload.sub;
+      await this.redis.client.hDel(
+        this.redisKeys.userSession(userId),
+        sessionID,
+      );
+    } catch (error) {
+      throw new BadRequestException('Invalid refresh token');
+    }
   }
 
   async refresh({
@@ -72,40 +119,40 @@ export class AuthService {
     if (!refreshToken) throw new BadRequestException('Refresh token not found');
     if (!sessionID) throw new BadRequestException('SessionID is required!');
 
-    const payload = await this.jwt.verifyAsync(refreshToken, {
-      secret: 'oijhwuigewuctb78ewbt7vbgt76weg6ywebvwefvt7bt7',
-    });
-    const user = await this.users.findByID(payload.sub);
+    try {
+      const payload = await this.jwt.verifyAsync(refreshToken, {
+        secret: this.jwtRefreshConfig.secret,
+      });
+      const session = await this.redis.client.hGet(
+        this.redisKeys.userSession(payload.sub),
+        sessionID,
+      );
 
-    const accessPayload = { sub: user?.id, user };
-    const accessToken = await this.jwt.signAsync(accessPayload, {
-      secret: '0y8t87yni3u4y8jc8n13yn78cygbubguvbgyguwbgugfv',
-      expiresIn: '15m',
-    });
-    const refreshPayload = { sub: user?.id };
-    const newRefreshToken = await this.jwt.signAsync(refreshPayload, {
-      secret: 'oijhwuigewuctb78ewbt7vbgt76weg6ywebvwefvt7bt7',
-      expiresIn: '60d',
-    });
+      if (!session) throw new UnauthorizedException('Not ');
 
-    await this.redis.client.hSet(
-      `user-session:${user?.id}`,
-      sessionID,
-      JSON.stringify({
-        refreshToken: newRefreshToken,
-        expiresAt: Date.now() + 60 * 24 * 60 * 60 * 1000,
-        createdAt: Date.now(),
-      }),
-    );
+      const redisRefreshToken = JSON.parse(session).refreshToken;
+      if (redisRefreshToken !== refreshToken)
+        throw new BadRequestException('Invalid refresh token');
 
-    return { accessToken, newRefreshToken };
+      const user = await this.users.findByID(payload.sub);
+
+      const accessToken = await this.signAccessToken(user!);
+      const { refreshToken: newRefreshToken } = await this.signRefreshToken(
+        user?.id!,
+        sessionID,
+      );
+
+      return { accessToken, newRefreshToken };
+    } catch (error) {
+      throw new BadRequestException('Invalid refresh token');
+    }
   }
 
   async forgotPass(email: string) {
     const user = await this.users.findByEmail(email);
     if (!user) throw new BadRequestException('User not found');
     const prevCode = await this.redis.client.get(
-      `verification-code:${user.email}`,
+      this.redisKeys.verificationCode(email),
     );
 
     if (prevCode)
@@ -116,7 +163,7 @@ export class AuthService {
     const code = genCode(3);
 
     await this.mailer.SendResetPasswordCode(email, code);
-    await this.redis.client.set(`verification-code:${user.email}`, code, {
+    await this.redis.client.set(this.redisKeys.verificationCode(email), code, {
       expiration: { type: 'EX', value: 900 },
     });
 
@@ -124,33 +171,41 @@ export class AuthService {
   }
 
   async resetPass({
-    id,
+    accessToken,
     newPass,
     code,
   }: {
-    id: number;
+    accessToken: string;
     newPass: string;
     code: string;
   }) {
-    const user = await this.users.findByID(id);
-    if (!user) throw new BadRequestException('User not found');
+    try {
+      const payload = await this.jwt.verifyAsync(accessToken, {
+        secret: this.jwtAccessConfig.secret,
+      });
+      const userId = payload.sub;
+      const user = await this.users.findByID(userId);
+      if (!user) throw new BadRequestException('User not found');
 
-    const redisCode = await this.redis.client.get(
-      `verification-code:${user.email}`,
-    );
-    if (!redisCode)
-      throw new BadRequestException('Your code is expired get a new one.');
+      const redisCode = await this.redis.client.get(
+        this.redisKeys.verificationCode(user.email),
+      );
+      if (!redisCode)
+        throw new BadRequestException('Your code is expired get a new one.');
 
-    if (redisCode !== code) throw new BadRequestException('Invalid code');
-    
-    const password = await genHash(newPass, 12);
+      if (redisCode !== code) throw new BadRequestException('Invalid code');
 
-    await this.prisma.user.update({
-      data: { password },
-      where: { id },
-    });
-    await this.redis.client.del(`verification-code:${user.email}`);
+      const password = await genHash(newPass, 12);
 
-    return { message: 'Password changed successfully.' };
+      await this.prisma.user.update({
+        data: { password },
+        where: { id: userId },
+      });
+      await this.redis.client.del(this.redisKeys.verificationCode(user.email));
+
+      return { message: 'Password changed successfully.' };
+    } catch (error) {
+      throw new BadRequestException('Invalid refresh token');
+    }
   }
 }

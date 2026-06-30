@@ -18,14 +18,17 @@ import {
 } from 'src/type & schema/schema/auth';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
 import { type FastifyRequest, type FastifyReply } from 'fastify';
-import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private authService: AuthService,
-    private jwt: JwtService,
+    private config: ConfigService,
   ) {}
+
+  private readonly accessMaxAge = 60 * 15;
+  private readonly refreshMaxAge = 60 * 60 * 24 * 60;
 
   @Post('sign-in')
   @UsePipes(new ZodValidationPipe(signInSchema))
@@ -40,31 +43,27 @@ export class AuthController {
     const { accessToken, refreshToken, sessionID } =
       await this.authService.signIn(body);
     rep.setCookie('access-token', accessToken, {
-      maxAge: 60 * 15,
-      httpOnly: true,
-      path: '/',
+      ...this.config.get('jwt.cookieOptions'),
+      maxAge: this.accessMaxAge,
     });
     rep.setCookie('refresh-token', refreshToken, {
-      maxAge: 60 * 60 * 24 * 60,
-      httpOnly: true,
-      path: '/',
+      ...this.config.get('jwt.cookieOptions'),
+      maxAge: this.refreshMaxAge,
     });
-    rep.setCookie('session-ID', sessionID, {
-      httpOnly: true,
-      path: '/',
-    });
+    rep.setCookie(
+      'session-ID',
+      sessionID,
+      this.config.get('jwt.cookieOptions'),
+    );
     return { message: 'Signed in successfully!' };
   }
 
   @Get('sign-out')
   async signOut(@Req() req: FastifyRequest, @Res() rep: FastifyReply) {
     const sessionID = req.cookies['session-ID'];
-    const accessToken = req.cookies['access-token'];
-    if (accessToken && sessionID) {
-      const payload = await this.jwt.verifyAsync(accessToken, {
-        secret: '0y8t87yni3u4y8jc8n13yn78cygbubguvbgyguwbgugfv',
-      });
-      await this.authService.signOut({ userId: payload.sub, sessionID });
+    const refreshToken = req.cookies['refresh-token'];
+    if (refreshToken && sessionID) {
+      await this.authService.signOut({ refreshToken, sessionID });
       rep.clearCookie('access-token');
       rep.clearCookie('refresh-token');
       rep.clearCookie('session-ID');
@@ -82,14 +81,12 @@ export class AuthController {
       sessionID,
     });
     rep.setCookie('access-token', accessToken, {
-      httpOnly: true,
-      path: '/',
-      maxAge: 60 * 60 * 15,
+      ...this.config.get('jwt.cookieOptions'),
+      maxAge: this.accessMaxAge,
     });
     rep.setCookie('refresh-token', newRefreshToken, {
-      httpOnly: true,
-      path: '/',
-      maxAge: 60 * 60 * 24 * 60,
+      ...this.config.get('jwt.cookieOptions'),
+      maxAge: this.refreshMaxAge,
     });
     return rep.send({ message: 'Tokens refreshed successfully!' });
   }
@@ -109,10 +106,7 @@ export class AuthController {
     const accessToken = req.cookies['access-token'];
     if (!accessToken) throw new UnauthorizedException('You must be signed in');
     const { code, newPass } = body;
-    const payload = await this.jwt.verifyAsync(accessToken, {
-      secret: '0y8t87yni3u4y8jc8n13yn78cygbubguvbgyguwbgugfv',
-    });
 
-    return this.authService.resetPass({ code, id: payload.sub, newPass });
+    return this.authService.resetPass({ code, accessToken, newPass });
   }
 }

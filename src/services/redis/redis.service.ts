@@ -1,13 +1,14 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { RedisClientType } from '@redis/client';
 import { createClient } from 'redis';
 
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   public client: RedisClientType;
-  constructor() {
+  constructor(private config: ConfigService) {
     this.client = createClient({
-      url: process.env.REDIS_URL,
+      url: this.config.get('db.redis'),
     });
     this.client.on('error', (err) => {
       console.log('Redis Error', err);

@@ -7,6 +7,7 @@ import {
 import { PrismaService } from './services/prisma/prisma.service';
 import genHash from './utils/gen-hash';
 import {fastifyCookie} from '@fastify/cookie';
+import { AuthGuard } from './features/auth/auth.guard';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -30,7 +31,7 @@ async function bootstrap() {
   }
 
   await app.register(fastifyCookie)
-
+  
   app.setGlobalPrefix('/api');
   
   await app.listen(process.env.PORT ?? 5834);
