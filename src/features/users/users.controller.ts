@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   Post,
   Put,
   Query,
@@ -21,25 +22,28 @@ import {
 import { type FastifyRequest } from 'fastify';
 
 @Controller('users')
+@Permissions(Permission.USERSMANAGER)
 export class UsersController {
   constructor(private readonly UsersService: UsersService) {}
 
+  @Get('get-users')
+  async getUsers() {
+    return this.UsersService.getUsers();
+  }
+
   @Post('add-user')
-  @Permissions(Permission.USERSMANAGER)
   @UsePipes(new ZodValidationPipe(addUserSchema))
   async addUser(@Body() body: addUserDTO) {
     return this.UsersService.addUser(body);
   }
 
   @Delete('del-user')
-  @Permissions(Permission.USERSMANAGER)
   async delUser(@Query('id') id: number, @Req() req: FastifyRequest) {
     const accessToken = req.cookies['access-token'];
     return this.UsersService.delUser({ userId: Number(id), accessToken });
   }
 
   @Put('edit-user')
-  @Permissions(Permission.USERSMANAGER)
   @UsePipes(new ZodValidationPipe(editUserSchema))
   async editUser(@Body() body: editUserDTO) {
     return this.UsersService.editUser(body);

@@ -1,0 +1,95 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Put,
+  Req,
+  UsePipes,
+} from '@nestjs/common';
+import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
+import {
+  type createDirDTO,
+  createDirSchema,
+  createFileSchema,
+  type createFileDTO,
+  deleteSchema,
+  type deleteDTO,
+  renameSchema,
+  type renameDTO,
+  editFileSchema,
+  type editFileDTO,
+  uploadFileSchema,
+} from 'src/type & schema/schema/filemanager';
+import { FilemanagerService } from './filemanager.service';
+import { Permissions } from '../auth/auth.guard';
+import { Permission } from 'src/type & schema/types/user-permissions';
+import { type FastifyRequest } from 'fastify';
+
+@Controller('filemanager')
+@Permissions(Permission.FILEMANAGER)
+export class FileManagerController {
+  constructor(private filemanagerService: FilemanagerService) {}
+
+  @Get('get-all/:path')
+  async getFiles(@Param() params: any) {
+    return this.filemanagerService.getAll(params.path);
+  }
+
+  @Post('create-file')
+  @UsePipes(new ZodValidationPipe(createFileSchema))
+  async createFile(@Body() body: createFileDTO) {
+    return this.filemanagerService.createFile(body);
+  }
+
+  @Post('create-dir')
+  @UsePipes(new ZodValidationPipe(createDirSchema))
+  async createDir(@Body() body: createDirDTO) {
+    return this.filemanagerService.createDir(body);
+  }
+
+  @Post('delete')
+  @UsePipes(new ZodValidationPipe(deleteSchema))
+  async deleteFile(@Body() body: deleteDTO) {
+    return this.filemanagerService.delete(body);
+  }
+
+  @Put('rename')
+  @UsePipes(new ZodValidationPipe(renameSchema))
+  async rename(@Body() body: renameDTO) {
+    return this.filemanagerService.renameOrMove(body);
+  }
+
+  @Put('edit-file')
+  @UsePipes(new ZodValidationPipe(editFileSchema))
+  async editFile(@Body() body: editFileDTO) {
+    return this.filemanagerService.editFile(body);
+  }
+
+  @Post('upload')
+  @UsePipes(new ZodValidationPipe(uploadFileSchema))
+  async upload(@Req() req: FastifyRequest) {
+    let file;
+    let path = '';
+
+    for await (const part of req.parts()) {
+      if (part.type === 'file') {
+        file = part;
+      }
+
+      if (part.type === 'field' && part.fieldname === 'path') {
+        path = part.value as any;
+      }
+    }
+
+    return this.filemanagerService.upload(file, path);
+  }
+
+  @Get("download")
+  async download() {
+
+  }
+
+  async wget() {}
+}

@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { compare } from 'bcrypt';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import { addUserDTO, editUserDTO } from 'src/type & schema/schema/users';
 import genHash from 'src/utils/gen-hash';
@@ -27,6 +26,10 @@ export class UsersService {
   }
   async findByID(id: number) {
     return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  async getUsers(){
+    return this.prisma.user.findMany()
   }
 
   async addUser(data: addUserDTO) {

@@ -6,10 +6,15 @@ import {
 } from '@nestjs/platform-fastify';
 import { PrismaService } from './services/prisma/prisma.service';
 import genHash from './utils/gen-hash';
-import {fastifyCookie} from '@fastify/cookie';
-import { AuthGuard } from './features/auth/auth.guard';
+import { fastifyCookie } from '@fastify/cookie';
+import { mkdir } from 'fs/promises';
+import { join } from 'path';
+import fastifyMultipart from '@fastify/multipart';
 
 async function bootstrap() {
+  await mkdir(join(process.cwd(), 'minecraft'), {
+    recursive: true,
+  });
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter(),
@@ -30,10 +35,11 @@ async function bootstrap() {
     console.log('Created admin with default values.');
   }
 
-  await app.register(fastifyCookie)
-  
+  await app.register(fastifyCookie);
+  await app.register(fastifyMultipart)
+
   app.setGlobalPrefix('/api');
-  
+
   await app.listen(process.env.PORT ?? 5834);
 }
 bootstrap();

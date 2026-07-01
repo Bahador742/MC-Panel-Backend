@@ -9,11 +9,13 @@ import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './features/auth/auth.guard';
 import { JwtModule } from '@nestjs/jwt';
 import { UsersModule } from './features/users/users.module';
+import { FilemanagerModule } from './features/filemanager/filemanager.module';
 
 @Module({
   imports: [
     AuthModule,
     UsersModule,
+    FilemanagerModule,
     PrismaModule,
     JwtModule.register({
       global: true,
