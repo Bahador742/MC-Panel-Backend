@@ -10,18 +10,31 @@ import {
   deleteDTO,
   editFileDTO,
   renameDTO,
+  wgetDTO,
 } from 'src/type & schema/schema/filemanager';
 import { writeFile, mkdir, rm, rename, readdir } from 'fs/promises';
-import { join } from 'path';
+import { dirname, join, resolve } from 'path';
 import { pipeline } from 'stream/promises';
-import { createWriteStream } from 'fs';
+import { createReadStream, createWriteStream, existsSync, statSync } from 'fs';
+import { FastifyReply } from 'fastify';
+import axios from 'axios';
 
 @Injectable()
 export class FilemanagerService {
   private readonly minecraftPath = join(process.cwd(), 'minecraft');
 
+  private checkPath(path: string) {
+    const base = resolve(this.minecraftPath);
+    const filePath = resolve(base, path);
+
+    if (!filePath.startsWith(base))
+      throw new BadRequestException('Invalid path');
+    
+    return filePath;
+  }
+
   async getAll(path: string) {
-    const fullPath = join(this.minecraftPath, path);
+    const fullPath = this.checkPath(path);
 
     const entries = await readdir(fullPath, {
       withFileTypes: true,
@@ -35,7 +48,8 @@ export class FilemanagerService {
 
   async createFile(data: createFileDTO) {
     try {
-      const filePath = join(this.minecraftPath, data.path, data.filename);
+      const filePath = this.checkPath(join(data.path, data.filename));
+
       await writeFile(filePath, data.content ?? '', { flag: 'wx' });
       return { message: 'File created successfully!' };
     } catch (error: any) {
@@ -48,7 +62,8 @@ export class FilemanagerService {
 
   async createDir(data: createDirDTO) {
     try {
-      const dirPath = join(this.minecraftPath, data.path, data.dirname);
+      const dirPath = this.checkPath(join(data.path, data.dirname));
+
       await mkdir(dirPath, {});
       return { message: 'Directory created successfully!' };
     } catch (error: any) {
@@ -63,11 +78,9 @@ export class FilemanagerService {
     try {
       await Promise.all(
         data.paths.map((p) => {
-          if (p.startsWith('/') || p.startsWith('.') || p === '') {
-            throw new BadRequestException('Invalid path');
-          }
+          const filePath = this.checkPath(p);
 
-          return rm(join(this.minecraftPath, p), {
+          return rm(filePath, {
             recursive: true,
           });
         }),
@@ -98,7 +111,7 @@ export class FilemanagerService {
 
   async editFile(data: editFileDTO) {
     try {
-      const filePath = join(this.minecraftPath, data.path);
+      const filePath = this.checkPath(join(data.path));
       await writeFile(filePath, data.newContent ?? '', { flag: 'r+' });
       return { message: 'File edited successfully!' };
     } catch (error: any) {
@@ -110,10 +123,50 @@ export class FilemanagerService {
   }
 
   async upload(file: any, path: string) {
-    const filePath = join(this.minecraftPath, path, file.filename);
+    const filePath = this.checkPath(join(path, file.filename));
+
     await pipeline(file.file, createWriteStream(filePath));
     return {
       message: 'File uploaded successfully!',
+    };
+  }
+
+  async download(path: string, rep: FastifyReply) {
+    const filePath = this.checkPath(path);
+
+    const stat = statSync(filePath);
+
+    if (stat.isDirectory()) {
+      throw new BadRequestException('Path is a directory, not a file');
+    }
+
+    if (!existsSync(filePath)) {
+      throw new NotFoundException('File not found');
+    }
+
+    const filename = filePath.split('/').pop();
+
+    rep.header('Content-Type', 'application/octet-stream');
+    rep.header('Content-Disposition', `attachment; filename="${filename}"`);
+    rep.header('Content-Length', stat.size);
+
+    const stream = createReadStream(filePath);
+    return rep.send(stream);
+  }
+
+  async wget(data: wgetDTO) {
+    const filePath = this.checkPath(data.path);
+
+    await mkdir(dirname(filePath), { recursive: true });
+
+    const response = await axios.get(data.url, {
+      responseType: 'stream',
+    });
+
+    await pipeline(response.data, createWriteStream(filePath));
+
+    return {
+      message: 'WGET successful',
     };
   }
 }

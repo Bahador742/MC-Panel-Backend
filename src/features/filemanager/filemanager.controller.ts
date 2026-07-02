@@ -6,6 +6,7 @@ import {
   Post,
   Put,
   Req,
+  Res,
   UsePipes,
 } from '@nestjs/common';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
@@ -21,11 +22,13 @@ import {
   editFileSchema,
   type editFileDTO,
   uploadFileSchema,
+  type wgetDTO,
+  wgetSchema,
 } from 'src/type & schema/schema/filemanager';
 import { FilemanagerService } from './filemanager.service';
 import { Permissions } from '../auth/auth.guard';
 import { Permission } from 'src/type & schema/types/user-permissions';
-import { type FastifyRequest } from 'fastify';
+import { type FastifyReply, type FastifyRequest } from 'fastify';
 
 @Controller('filemanager')
 @Permissions(Permission.FILEMANAGER)
@@ -86,10 +89,14 @@ export class FileManagerController {
     return this.filemanagerService.upload(file, path);
   }
 
-  @Get("download")
-  async download() {
-
+  @Get('download/:path')
+  async download(@Param('path') path: string, @Res() rep: FastifyReply) {
+    return this.filemanagerService.download(path, rep);
   }
 
-  async wget() {}
+  @Post('wget')
+  @UsePipes(new ZodValidationPipe(wgetSchema))
+  async wget(@Body() body: wgetDTO) {
+    return this.filemanagerService.wget(body);
+  }
 }

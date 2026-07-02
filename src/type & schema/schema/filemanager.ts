@@ -12,7 +12,7 @@ export const createDirSchema = z.object({
 });
 
 export const deleteSchema = z.object({
-  paths: z.array(z.string()),
+  paths: z.array(z.string("paths is required")),
 });
 
 export const renameSchema = z.object({
@@ -29,8 +29,15 @@ export const uploadFileSchema = z.object({
   path: z.string('Path is required'),
 });
 
+export const wgetSchema = z.object({
+  url: z.string().url(),
+  path: z.string(),
+});
+
+
 export type createFileDTO = z.infer<typeof createFileSchema>;
 export type createDirDTO = z.infer<typeof createDirSchema>;
 export type deleteDTO = z.infer<typeof deleteSchema>;
 export type renameDTO = z.infer<typeof renameSchema>;
 export type editFileDTO = z.infer<typeof editFileSchema>;
+export type wgetDTO = z.infer<typeof wgetSchema>;
