@@ -384,7 +384,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
-  User: 'User'
+  User: 'User',
+  ServerConfig: 'ServerConfig'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -400,7 +401,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user"
+    modelProps: "user" | "serverConfig"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -478,6 +479,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ServerConfig: {
+      payload: Prisma.$ServerConfigPayload<ExtArgs>
+      fields: Prisma.ServerConfigFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ServerConfigFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ServerConfigFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>
+        }
+        findFirst: {
+          args: Prisma.ServerConfigFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ServerConfigFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>
+        }
+        findMany: {
+          args: Prisma.ServerConfigFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>[]
+        }
+        create: {
+          args: Prisma.ServerConfigCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>
+        }
+        createMany: {
+          args: Prisma.ServerConfigCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ServerConfigCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>[]
+        }
+        delete: {
+          args: Prisma.ServerConfigDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>
+        }
+        update: {
+          args: Prisma.ServerConfigUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>
+        }
+        deleteMany: {
+          args: Prisma.ServerConfigDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ServerConfigUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ServerConfigUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>[]
+        }
+        upsert: {
+          args: Prisma.ServerConfigUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ServerConfigPayload>
+        }
+        aggregate: {
+          args: Prisma.ServerConfigAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateServerConfig>
+        }
+        groupBy: {
+          args: Prisma.ServerConfigGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ServerConfigGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ServerConfigCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ServerConfigCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -527,6 +602,15 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const ServerConfigScalarFieldEnum = {
+  id: 'id',
+  serverIp: 'serverIp',
+  startScript: 'startScript'
+} as const
+
+export type ServerConfigScalarFieldEnum = (typeof ServerConfigScalarFieldEnum)[keyof typeof ServerConfigScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -710,6 +794,7 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  serverConfig?: Prisma.ServerConfigOmit
 }
 
 /* Types for Logging */

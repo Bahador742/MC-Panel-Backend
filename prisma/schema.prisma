@@ -21,4 +21,11 @@ model User {
   password String
   permissions String[]
   isAdmin Boolean @default(false)
+  
+}
+
+model ServerConfig {
+  id Int @id @default(1)
+  serverIp String 
+  startScript String
 }

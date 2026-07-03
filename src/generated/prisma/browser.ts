@@ -22,3 +22,8 @@ export * from './enums.js';
  * 
  */
 export type User = Prisma.UserModel
+/**
+ * Model ServerConfig
+ * 
+ */
+export type ServerConfig = Prisma.ServerConfigModel

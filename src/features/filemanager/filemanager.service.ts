@@ -27,23 +27,29 @@ export class FilemanagerService {
     const base = resolve(this.minecraftPath);
     const filePath = resolve(base, path);
 
-    if (!filePath.startsWith(base))
+    if (!filePath.startsWith(base) || path === '') {
       throw new BadRequestException('Invalid path');
-    
+    }
+
     return filePath;
   }
 
   async getAll(path: string) {
-    const fullPath = this.checkPath(path);
+    try {
+      const fullPath = this.checkPath(path);
 
-    const entries = await readdir(fullPath, {
-      withFileTypes: true,
-    });
+      const entries = await readdir(fullPath, {
+        withFileTypes: true,
+      });
 
-    return entries.map((entry) => ({
-      name: entry.name,
-      type: entry.isDirectory() ? 'directory' : 'file',
-    }));
+      return entries.map((entry) => ({
+        name: entry.name,
+        type: entry.isDirectory() ? 'directory' : 'file',
+      }));
+    } catch (error: any) {
+      if (error.code === 'ENOENT')
+        throw new NotFoundException();
+    }
   }
 
   async createFile(data: createFileDTO) {

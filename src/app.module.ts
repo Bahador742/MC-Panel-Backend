@@ -10,6 +10,9 @@ import { AuthGuard } from './features/auth/auth.guard';
 import { JwtModule } from '@nestjs/jwt';
 import { UsersModule } from './features/users/users.module';
 import { FilemanagerModule } from './features/filemanager/filemanager.module';
+import { MonitoringModule } from './features/monitoring/monitoring.module';
+import { MinecraftModule } from './features/minecraft/minecraft.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 @Module({
   imports: [
@@ -17,6 +20,9 @@ import { FilemanagerModule } from './features/filemanager/filemanager.module';
     UsersModule,
     FilemanagerModule,
     PrismaModule,
+    MonitoringModule,
+    MinecraftModule,
+    EventEmitterModule.forRoot(),
     JwtModule.register({
       global: true,
     }),

@@ -1,37 +1,37 @@
 import z from 'zod';
 
 export const createFileSchema = z.object({
-  filename: z.string('File name is required'),
+  filename: z.string('filename is required'),
   content: z.string().optional(),
-  path: z.string('Path is required'),
+  path: z.string('path is required'),
 });
 
 export const createDirSchema = z.object({
-  dirname: z.string('Directory name is required'),
-  path: z.string('Path is required'),
+  dirname: z.string('dirname is required'),
+  path: z.string('path is required'),
 });
 
 export const deleteSchema = z.object({
-  paths: z.array(z.string("paths is required")),
+  paths: z.array(z.string(),"paths is required"),
 });
 
 export const renameSchema = z.object({
-  path: z.string('Path is required'),
-  newPath: z.string('newName is required'),
+  path: z.string('path is required'),
+  newPath: z.string('newPath is required'),
 });
 
 export const editFileSchema = z.object({
-  path: z.string('Path is required'),
+  path: z.string('path is required'),
   newContent: z.string('newContent is required'),
 });
 
 export const uploadFileSchema = z.object({
-  path: z.string('Path is required'),
+  path: z.string('path is required'),
 });
 
 export const wgetSchema = z.object({
-  url: z.string().url(),
-  path: z.string(),
+  url: z.string("url is required").url(),
+  path: z.string("path is required"),
 });
 
 

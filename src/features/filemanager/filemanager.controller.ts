@@ -5,6 +5,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UsePipes,
@@ -35,9 +36,9 @@ import { type FastifyReply, type FastifyRequest } from 'fastify';
 export class FileManagerController {
   constructor(private filemanagerService: FilemanagerService) {}
 
-  @Get('get-all/:path')
-  async getFiles(@Param() params: any) {
-    return this.filemanagerService.getAll(params.path);
+  @Get('get-all')
+  async getFiles(@Query("path") path: string) {
+    return this.filemanagerService.getAll(path);
   }
 
   @Post('create-file')

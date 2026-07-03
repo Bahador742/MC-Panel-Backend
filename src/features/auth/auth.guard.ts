@@ -28,15 +28,22 @@ export class AuthGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (!permissions) return true;
-    
-    const request = context.switchToHttp().getRequest();
-    const accessToken = request.cookies['access-token'];
+
+    let accessToken: string;
+
+    if (context.getType() === 'http') {
+      const request = context.switchToHttp().getRequest();
+      accessToken = request.cookies['access-token'];
+    } else {
+      const client = context.switchToWs().getClient();
+      accessToken = client.handshake.auth.accessToken;
+    }
 
     try {
       const payload = await this.jwt.verifyAsync(accessToken, {
         secret: this.config.get('jwt.accessToken').secret,
       });
-      
+
       if (payload.isAdmin) return true;
       return permissions.some((p) => payload.permissions?.includes(p));
     } catch (error) {
