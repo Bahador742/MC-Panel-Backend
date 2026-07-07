@@ -4,7 +4,7 @@ import { ChildProcessWithoutNullStreams, spawn } from 'child_process';
 import path, { join } from 'path';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import pidusage from 'pidusage';
-import fs from 'fs';
+import fs from 'fs/promises';
 
 export enum ServerStatus {
   OFFLINE = 'Offline',
@@ -35,6 +35,13 @@ export class MinecraftService {
     playersOnline: new Set<string>(),
   };
 
+  async getRamUsage(): Promise<any> {
+    if (this.process) {
+      const x = await pidusage(this.process?.pid!);
+      return x;
+    }
+  }
+
   async start() {
     if (this.process) return;
     const serverConf = await this.prisma.serverConfig.findUnique({
@@ -61,6 +68,7 @@ export class MinecraftService {
       const log = data.toString();
 
       this.eventEmitter.emit('minecraft.logs', log);
+      this.eventEmitter.emit('minecraft.stats', this.state);
 
       if (log.includes('Done (')) {
         this.state.status = ServerStatus.ONLINE;
@@ -134,18 +142,44 @@ export class MinecraftService {
       cpu: stats.cpu,
     };
   }
-  private getServerProperties() {
-    const filePath = path.join(this.minecraftPath, 'server.properties');
-    const file = fs.readFileSync(filePath, 'utf-8');
 
-    const props: Record<string, string> = {};
+  async getServerProperties() {
+    const filePath = path.join(this.minecraftPath, 'server.properties');
+    const file = await fs.readFile(filePath, 'utf-8');
+
+    const props: { key: string; value: string }[] = [];
 
     file.split('\n').forEach((line) => {
-      const [key, value] = line.split('=');
-      if (!key || !value) return;
-      props[key.trim()] = value.trim();
+      line = line.trim();
+
+      if (!line || line.startsWith('#')) return;
+
+      const separatorIndex = line.indexOf('=');
+      if (separatorIndex === -1) return;
+
+      const key = line.substring(0, separatorIndex).trim();
+      const value = line.substring(separatorIndex + 1).trim();
+
+      props.push({
+        key,
+        value,
+      });
     });
 
     return props;
+  }
+
+  async getServerIP() {
+    const serverConfig = await this.prisma.serverConfig.findUnique({
+      where: { id: 1 },
+    });
+    return { serverIP: serverConfig?.serverIp };
+  }
+
+  async getServerStartScript() {
+    const serverConfig = await this.prisma.serverConfig.findUnique({
+      where: { id: 1 },
+    });
+    return { serverIP: serverConfig?.startScript };
   }
 }

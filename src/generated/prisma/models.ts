@@ -10,4 +10,5 @@
  */
 export type * from './models/User.js'
 export type * from './models/ServerConfig.js'
+export type * from './models/QuickAction.js'
 export type * from './commonInputTypes.js'

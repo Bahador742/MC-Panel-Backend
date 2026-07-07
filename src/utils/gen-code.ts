@@ -1,5 +1,5 @@
-import { randomBytes } from "crypto";
+import { randomBytes } from 'crypto';
 
-export default function genCode(bytes: number = 4){
-    return randomBytes(bytes).toString("hex")
+export default function genCode(bytes: number = 4) {
+  return randomBytes(bytes).toString('hex');
 }

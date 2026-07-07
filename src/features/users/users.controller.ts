@@ -14,6 +14,8 @@ import { Permissions } from '../auth/auth.guard';
 import { Permission } from 'src/type & schema/types/user-permissions';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
 import {
+  type addQuickActionDTO,
+  addQuickActionSchema,
   type addUserDTO,
   addUserSchema,
   type editUserDTO,
@@ -47,5 +49,21 @@ export class UsersController {
   @UsePipes(new ZodValidationPipe(editUserSchema))
   async editUser(@Body() body: editUserDTO) {
     return this.UsersService.editUser(body);
+  }
+
+  @Post('add-quick-action')
+  @UsePipes(new ZodValidationPipe(addQuickActionSchema))
+  async addQuickAction(@Body() body: addQuickActionDTO) {
+    return this.UsersService.addQuickAction(body);
+  }
+
+  @Delete('delete-quick-action')
+  async deleteQuickAction(@Query('id') id: number) {
+    return this.UsersService.deleteQuickAction(id);
+  }
+
+  @Get('get-quick-actions')
+  async getQuickActions(@Query('userId') userId: number) {
+    return this.UsersService.getQuickActions(userId);
   }
 }

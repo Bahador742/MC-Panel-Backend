@@ -7,7 +7,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from 'src/services/prisma/prisma.service';
-import { addUserDTO, editUserDTO } from 'src/type & schema/schema/users';
+import {
+  addQuickActionDTO,
+  addUserDTO,
+  editUserDTO,
+} from 'src/type & schema/schema/users';
 import genHash from 'src/utils/gen-hash';
 
 @Injectable()
@@ -28,8 +32,8 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
-  async getUsers(){
-    return this.prisma.user.findMany()
+  async getUsers() {
+    return this.prisma.user.findMany();
   }
 
   async addUser(data: addUserDTO) {
@@ -60,7 +64,7 @@ export class UsersService {
       if (userId) await this.prisma.user.delete({ where: { id: userId } });
       return { message: 'User deleted successfully!' };
     } catch (error) {
-      if(error instanceof HttpException) throw error
+      if (error instanceof HttpException) throw error;
       throw new UnauthorizedException('You are not signed in');
     }
   }
@@ -79,5 +83,26 @@ export class UsersService {
       });
     }
     return { message: 'User updated succesfully!' };
+  }
+
+  async addQuickAction(data: addQuickActionDTO) {
+    await this.prisma.quickAction.create({
+      data,
+    });
+    return { message: 'Quick action added successfully!' };
+  }
+
+  async deleteQuickAction(id: number) {
+    await this.prisma.quickAction.delete({
+      where: { id:Number(id) },
+    });
+    return { message: 'Quick action deleted successfully!' };
+  }
+
+  async getQuickActions(userId: number) {
+    const quickActions = await this.prisma.quickAction.findMany({
+      where: { userId },
+    });
+    return { quickActions, message: 'Quick action added successfully!' };
   }
 }

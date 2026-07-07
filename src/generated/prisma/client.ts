@@ -49,3 +49,8 @@ export type User = Prisma.UserModel
  * 
  */
 export type ServerConfig = Prisma.ServerConfigModel
+/**
+ * Model QuickAction
+ * 
+ */
+export type QuickAction = Prisma.QuickActionModel

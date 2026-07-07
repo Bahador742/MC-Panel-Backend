@@ -6,15 +6,16 @@ import {
   Post,
   Req,
   Res,
-  UnauthorizedException,
   UsePipes,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import {
+  type forgotPassDTO,
   forgotPassSchema,
   resetPassSchema,
   signInSchema,
   type signInDTO,
+  type resetPassDTO,
 } from 'src/type & schema/schema/auth';
 import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
 import { type FastifyRequest, type FastifyReply } from 'fastify';
@@ -22,91 +23,72 @@ import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
+  private readonly accessTokenLabel = 'access-token';
+  private readonly refreshTokenLabel = 'refresh-token';
+  private readonly sessionIDLabel = 'session-ID';
+  private readonly accessMaxAge = 60 * 15;
+  private readonly refreshMaxAge = 60 * 60 * 24 * 60;
+
   constructor(
     private authService: AuthService,
     private config: ConfigService,
   ) {}
 
-  private readonly accessMaxAge = 60 * 15;
-  private readonly refreshMaxAge = 60 * 60 * 24 * 60;
+  private get jwtCookieOptions() {
+    return this.config.get('jwt.cookieOptions');
+  }
 
   @Post('sign-in')
   @UsePipes(new ZodValidationPipe(signInSchema))
   async signIn(
     @Body() body: signInDTO,
     @Req() req: FastifyRequest,
-    @Res({ passthrough: true }) rep: FastifyReply,
+    @Res() rep: FastifyReply,
   ) {
-    const cantSignIn = req.cookies['session-ID'];
+    const cantSignIn = req.cookies[this.sessionIDLabel];
     if (cantSignIn) throw new BadRequestException('You are already signed in!');
 
     const { accessToken, refreshToken, sessionID } =
       await this.authService.signIn(body);
-    rep.setCookie('access-token', accessToken, {
-      ...this.config.get('jwt.cookieOptions'),
+
+    rep.setCookie(this.accessTokenLabel, accessToken, {
+      ...this.jwtCookieOptions,
       maxAge: this.accessMaxAge,
     });
-    rep.setCookie('refresh-token', refreshToken, {
-      ...this.config.get('jwt.cookieOptions'),
+    rep.setCookie(this.refreshTokenLabel, refreshToken, {
+      ...this.jwtCookieOptions,
       maxAge: this.refreshMaxAge,
     });
-    rep.setCookie(
-      'session-ID',
-      sessionID,
-      this.config.get('jwt.cookieOptions'),
-    );
-    return { message: 'Signed in successfully!' };
+    rep.setCookie(this.sessionIDLabel, sessionID, this.jwtCookieOptions);
+    return rep.send({ message: 'Signed in successfully!' });
   }
 
   @Get('sign-out')
   async signOut(@Req() req: FastifyRequest, @Res() rep: FastifyReply) {
-    const sessionID = req.cookies['session-ID'];
-    const refreshToken = req.cookies['refresh-token'];
-    if (refreshToken && sessionID) {
-      await this.authService.signOut({ refreshToken, sessionID });
-      rep.clearCookie('access-token');
-      rep.clearCookie('refresh-token');
-      rep.clearCookie('session-ID');
-      return rep.send({ message: 'Signed out successfully!' });
-    }
-    throw new BadRequestException('You are not signed in');
+    return this.authService.signOut({ req, rep });
   }
 
   @Get('refresh')
   async refresh(@Req() req: FastifyRequest, @Res() rep: FastifyReply) {
-    const refreshToken = req.cookies['refresh-token'];
-    const sessionID = req.cookies['session-ID'];
-    const { accessToken, newRefreshToken } = await this.authService.refresh({
-      refreshToken,
-      sessionID,
+    return this.authService.refresh({
+      req,
+      rep,
     });
-    rep.setCookie('access-token', accessToken, {
-      ...this.config.get('jwt.cookieOptions'),
-      maxAge: this.accessMaxAge,
-    });
-    rep.setCookie('refresh-token', newRefreshToken, {
-      ...this.config.get('jwt.cookieOptions'),
-      maxAge: this.refreshMaxAge,
-    });
-    return rep.send({ message: 'Tokens refreshed successfully!' });
   }
 
   @Post('forgot-pass')
   @UsePipes(new ZodValidationPipe(forgotPassSchema))
-  async forgotPass(@Body() body: { email: string }) {
+  async forgotPass(@Body() body: forgotPassDTO) {
     return this.authService.forgotPass(body.email);
   }
 
   @Post('reset-pass')
   @UsePipes(new ZodValidationPipe(resetPassSchema))
   async resetPass(
+    @Body() body: resetPassDTO,
     @Req() req: FastifyRequest,
-    @Body() body: { newPass: string; code: string },
+    @Res({ passthrough: true }) rep: FastifyReply,
   ) {
-    const accessToken = req.cookies['access-token'];
-    if (!accessToken) throw new UnauthorizedException('You must be signed in');
-    const { code, newPass } = body;
-
-    return this.authService.resetPass({ code, accessToken, newPass });
+    return this.authService.resetPass({ data: body, req, rep });
   }
 }

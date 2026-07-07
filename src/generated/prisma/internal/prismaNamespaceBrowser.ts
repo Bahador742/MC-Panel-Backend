@@ -52,7 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
-  ServerConfig: 'ServerConfig'
+  ServerConfig: 'ServerConfig',
+  QuickAction: 'QuickAction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -90,6 +91,16 @@ export const ServerConfigScalarFieldEnum = {
 } as const
 
 export type ServerConfigScalarFieldEnum = (typeof ServerConfigScalarFieldEnum)[keyof typeof ServerConfigScalarFieldEnum]
+
+
+export const QuickActionScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  command: 'command',
+  userId: 'userId'
+} as const
+
+export type QuickActionScalarFieldEnum = (typeof QuickActionScalarFieldEnum)[keyof typeof QuickActionScalarFieldEnum]
 
 
 export const SortOrder = {

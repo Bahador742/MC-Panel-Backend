@@ -1,7 +1,7 @@
 import z from 'zod';
 
 export const passwordSchema = z
-  .string('New password is required')
+  .string('Password is required')
   .min(8, 'Password must be at least 8 characters!');
 
 export const emailSchema = z
@@ -22,11 +22,15 @@ export const forgotPassSchema = z.object({
 });
 
 export const resetPassSchema = z.object({
+  username: usernameSchema,
   newPass: passwordSchema,
   code: z
     .string('Verification code is required!')
     .length(6, 'Verification code must be 6 characters long'),
+  signIn: z.boolean("signIn is required!")
 });
 
 export type signInDTO = z.infer<typeof signInSchema>;
 export type forgotPassDTO = z.infer<typeof forgotPassSchema>;
+export type resetPassDTO = z.infer<typeof resetPassSchema>;
+

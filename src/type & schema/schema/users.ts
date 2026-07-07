@@ -16,5 +16,16 @@ export const editUserSchema = z.object({
   isAdmin: z.boolean().optional().default(false),
 });
 
-export type addUserDTO = z.infer<typeof addUserSchema>
-export type editUserDTO = z.infer<typeof editUserSchema>
+export const addQuickActionSchema = z.object({
+  name: z
+    .string('Quick action name is required!')
+    .min(1, 'Must be at least 1 character'),
+  command: z
+    .string('Quick action command is required!')
+    .min(1, 'Must be at least 1 character'),
+  userId: z.number("User id is required"),
+});
+
+export type addUserDTO = z.infer<typeof addUserSchema>;
+export type editUserDTO = z.infer<typeof editUserSchema>;
+export type addQuickActionDTO = z.infer<typeof addQuickActionSchema>;

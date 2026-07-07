@@ -385,7 +385,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
-  ServerConfig: 'ServerConfig'
+  ServerConfig: 'ServerConfig',
+  QuickAction: 'QuickAction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -401,7 +402,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "serverConfig"
+    modelProps: "user" | "serverConfig" | "quickAction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -553,6 +554,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    QuickAction: {
+      payload: Prisma.$QuickActionPayload<ExtArgs>
+      fields: Prisma.QuickActionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.QuickActionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.QuickActionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>
+        }
+        findFirst: {
+          args: Prisma.QuickActionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.QuickActionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>
+        }
+        findMany: {
+          args: Prisma.QuickActionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>[]
+        }
+        create: {
+          args: Prisma.QuickActionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>
+        }
+        createMany: {
+          args: Prisma.QuickActionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.QuickActionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>[]
+        }
+        delete: {
+          args: Prisma.QuickActionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>
+        }
+        update: {
+          args: Prisma.QuickActionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>
+        }
+        deleteMany: {
+          args: Prisma.QuickActionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.QuickActionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.QuickActionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>[]
+        }
+        upsert: {
+          args: Prisma.QuickActionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuickActionPayload>
+        }
+        aggregate: {
+          args: Prisma.QuickActionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateQuickAction>
+        }
+        groupBy: {
+          args: Prisma.QuickActionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuickActionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.QuickActionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuickActionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -611,6 +686,16 @@ export const ServerConfigScalarFieldEnum = {
 } as const
 
 export type ServerConfigScalarFieldEnum = (typeof ServerConfigScalarFieldEnum)[keyof typeof ServerConfigScalarFieldEnum]
+
+
+export const QuickActionScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  command: 'command',
+  userId: 'userId'
+} as const
+
+export type QuickActionScalarFieldEnum = (typeof QuickActionScalarFieldEnum)[keyof typeof QuickActionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -795,6 +880,7 @@ export type PrismaClientOptions = ({
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   serverConfig?: Prisma.ServerConfigOmit
+  quickAction?: Prisma.QuickActionOmit
 }
 
 /* Types for Logging */

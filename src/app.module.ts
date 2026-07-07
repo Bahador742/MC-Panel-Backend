@@ -13,15 +13,16 @@ import { FilemanagerModule } from './features/filemanager/filemanager.module';
 import { MonitoringModule } from './features/monitoring/monitoring.module';
 import { MinecraftModule } from './features/minecraft/minecraft.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { AppInitializerService } from './services/app-initializer/app-initializer.service';
 
 @Module({
   imports: [
     AuthModule,
     UsersModule,
     FilemanagerModule,
-    PrismaModule,
     MonitoringModule,
     MinecraftModule,
+    PrismaModule,
     EventEmitterModule.forRoot(),
     JwtModule.register({
       global: true,
@@ -31,6 +32,6 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
       load: [jwt, mailerConfig, databaseConfig],
     }),
   ],
-  providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [AppInitializerService,{ provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

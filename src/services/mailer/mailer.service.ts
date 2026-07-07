@@ -1,17 +1,20 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
 
 @Injectable()
 export class MailerService implements OnModuleInit {
+  private readonly logger = new Logger(MailerService.name);
   private transporter: Transporter;
+  private mailerUser;
 
-  constructor(private config:ConfigService) {
+  constructor(private config: ConfigService) {
+    this.mailerUser = this.config.get('mailer.mailerUser');
     this.transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
-        user: this.config.get("mailer.mailerUser"),
-        pass: this.config.get("mailer.mailerPass"),
+        user: this.mailerUser,
+        pass: this.config.get('mailer.mailerPass'),
       },
     });
   }
@@ -19,17 +22,17 @@ export class MailerService implements OnModuleInit {
   async onModuleInit() {
     this.transporter.verify((error) => {
       if (error) {
-        console.log('Nodemailer error :', error);
+        this.logger.error('Mailer service error :', error);
         throw new Error('Mailer service initalization failed !');
       } else {
-        console.log('Server is ready to send emails !');
+        this.logger.verbose('Server is ready to send emails !');
       }
     });
   }
 
   async SendResetPasswordCode(email: string, verificationCode: string) {
     await this.transporter.sendMail({
-      from: process.env.MAILER_USER!,
+      from: this.mailerUser,
       to: email,
       subject: 'MC-Panel Reset Password',
       text: 'below code is to verify that you are the owner of this account',
