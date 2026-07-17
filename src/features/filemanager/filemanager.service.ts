@@ -12,18 +12,20 @@ import {
   renameDTO,
   wgetDTO,
 } from 'src/type & schema/schema/filemanager';
-import { writeFile, mkdir, rm, rename, readdir } from 'fs/promises';
-import { dirname, join, resolve } from 'path';
+import { writeFile, mkdir, rm, rename, readdir, stat } from 'fs/promises';
+import { basename, dirname, extname, join, resolve } from 'path';
 import { pipeline } from 'stream/promises';
-import { createReadStream, createWriteStream, existsSync, statSync } from 'fs';
+import { createReadStream, createWriteStream, Stats } from 'fs';
 import { FastifyReply } from 'fastify';
 import axios from 'axios';
+import archiver from 'archiver';
+import unzipper from 'unzipper';
 
 @Injectable()
 export class FilemanagerService {
-  private readonly minecraftPath = join(process.cwd(), 'minecraft');
+  public readonly minecraftPath = join(process.cwd(), 'minecraft');
 
-  private checkPath(path: string) {
+  checkPath(path: string) {
     const base = resolve(this.minecraftPath);
     const filePath = resolve(base, path);
 
@@ -47,8 +49,9 @@ export class FilemanagerService {
         type: entry.isDirectory() ? 'directory' : 'file',
       }));
     } catch (error: any) {
-      if (error.code === 'ENOENT')
-        throw new NotFoundException();
+      if (error.code === 'ENOENT') throw new NotFoundException();
+
+      throw error;
     }
   }
 
@@ -70,7 +73,7 @@ export class FilemanagerService {
     try {
       const dirPath = this.checkPath(join(data.path, data.dirname));
 
-      await mkdir(dirPath, {});
+      await mkdir(dirPath);
       return { message: 'Directory created successfully!' };
     } catch (error: any) {
       if (error.code === 'EEXIST')
@@ -84,9 +87,9 @@ export class FilemanagerService {
     try {
       await Promise.all(
         data.paths.map((p) => {
-          const filePath = this.checkPath(p);
+          const path = this.checkPath(p);
 
-          return rm(filePath, {
+          return rm(path, {
             recursive: true,
           });
         }),
@@ -94,13 +97,15 @@ export class FilemanagerService {
     } catch (error: any) {
       if (error.code === 'ENOENT')
         throw new NotFoundException('File or Folder not found');
+
+      throw error;
     }
   }
 
   async renameOrMove(data: renameDTO) {
     try {
-      const oldPath = join(this.minecraftPath, data.path);
-      const newPath = join(this.minecraftPath, data.newPath);
+      const oldPath = this.checkPath(data.path);
+      const newPath = this.checkPath(data.newPath);
 
       await rename(oldPath, newPath);
 
@@ -118,7 +123,7 @@ export class FilemanagerService {
   async editFile(data: editFileDTO) {
     try {
       const filePath = this.checkPath(join(data.path));
-      await writeFile(filePath, data.newContent ?? '', { flag: 'r+' });
+      await writeFile(filePath, data.newContent, { flag: 'r+' });
       return { message: 'File edited successfully!' };
     } catch (error: any) {
       if (error.code === 'ENOENT')
@@ -126,6 +131,81 @@ export class FilemanagerService {
 
       throw error;
     }
+  }
+
+  async compress(path: string) {
+    const dirPath = this.checkPath(path);
+
+    let dirStat: Stats;
+
+    try {
+      dirStat = await stat(dirPath);
+    } catch (err: any) {
+      if (err.code === 'ENOENT') {
+        throw new NotFoundException('Directory not found');
+      }
+
+      throw err;
+    }
+
+    if (dirStat.isFile())
+      throw new BadRequestException('Path is a File, not a directory');
+
+    const archive = archiver('zip', {
+      zlib: { level: 9 },
+    });
+    const zipPath = `${dirPath}.zip`;
+    const output = createWriteStream(zipPath);
+    archive.pipe(output);
+    archive.directory(dirPath, basename(dirPath));
+
+    const finished = new Promise<void>((resolve, reject) => {
+      output.on('close', resolve);
+      output.on('error', reject);
+      archive.on('error', reject);
+    });
+
+    archive.finalize();
+
+    await finished;
+
+    return { message: 'Directory Compressed Successfully!' };
+  }
+
+  async decompress(path: string) {
+    const zipPath = this.checkPath(path);
+
+    let zipStat: Stats;
+
+    try {
+      zipStat = await stat(zipPath);
+    } catch (err: any) {
+      if (err.code === 'ENOENT') {
+        throw new NotFoundException('Zip not found');
+      }
+
+      throw err;
+    }
+
+    if (!zipStat.isFile() || extname(zipPath) !== '.zip')
+      throw new BadRequestException('Path is not a zip');
+
+    const outputPath = join(dirname(zipPath), basename(zipPath, '.zip'));
+    const input = createReadStream(zipPath);
+
+    const extractor = unzipper.Extract({
+      path: outputPath,
+    });
+
+    input.pipe(extractor);
+    await new Promise<void>((resolve, reject) => {
+      extractor.on('close', resolve);
+      extractor.on('error', reject);
+    });
+
+    return {
+      message: 'Decompressed successfully!',
+    };
   }
 
   async upload(file: any, path: string) {
@@ -140,24 +220,29 @@ export class FilemanagerService {
   async download(path: string, rep: FastifyReply) {
     const filePath = this.checkPath(path);
 
-    const stat = statSync(filePath);
+    let fileStat: Stats;
 
-    if (stat.isDirectory()) {
-      throw new BadRequestException('Path is a directory, not a file');
+    try {
+      fileStat = await stat(filePath);
+    } catch (err: any) {
+      if (err.code === 'ENOENT') {
+        throw new NotFoundException('File not found');
+      }
+
+      throw err;
     }
 
-    if (!existsSync(filePath)) {
-      throw new NotFoundException('File not found');
+    if (fileStat.isDirectory()) {
+      throw new BadRequestException('Path is a directory, not a file');
     }
 
     const filename = filePath.split('/').pop();
 
     rep.header('Content-Type', 'application/octet-stream');
     rep.header('Content-Disposition', `attachment; filename="${filename}"`);
-    rep.header('Content-Length', stat.size);
+    rep.header('Content-Length', fileStat.size);
 
-    const stream = createReadStream(filePath);
-    return rep.send(stream);
+    return rep.send(createReadStream(filePath));
   }
 
   async wget(data: wgetDTO) {

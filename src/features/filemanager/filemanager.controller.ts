@@ -37,7 +37,7 @@ export class FileManagerController {
   constructor(private filemanagerService: FilemanagerService) {}
 
   @Get('get-all')
-  async getFiles(@Query("path") path: string) {
+  async getFiles(@Query('path') path: string) {
     return this.filemanagerService.getAll(path);
   }
 
@@ -71,6 +71,16 @@ export class FileManagerController {
     return this.filemanagerService.editFile(body);
   }
 
+  @Post('compress/:path')
+  async compressDir(@Param('path') path: string) {
+      return this.filemanagerService.compress(path)
+  }
+
+  @Post('decompress/:path')
+  async decompressDir(@Param('path') path: string) {
+
+  }
+
   @Post('upload')
   @UsePipes(new ZodValidationPipe(uploadFileSchema))
   async upload(@Req() req: FastifyRequest) {
@@ -78,13 +88,10 @@ export class FileManagerController {
     let path = '';
 
     for await (const part of req.parts()) {
-      if (part.type === 'file') {
-        file = part;
-      }
+      if (part.type === 'file') file = part;
 
-      if (part.type === 'field' && part.fieldname === 'path') {
-        path = part.value as any;
-      }
+      if (part.type === 'field' && part.fieldname === 'path')
+        path = part.value as string;
     }
 
     return this.filemanagerService.upload(file, path);

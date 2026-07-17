@@ -22,6 +22,7 @@ import {
   editUserSchema,
 } from 'src/type & schema/schema/users';
 import { type FastifyRequest } from 'fastify';
+import { accessTokenLabel } from '../auth/vars';
 
 @Controller('users')
 @Permissions(Permission.USERSMANAGER)
@@ -41,7 +42,7 @@ export class UsersController {
 
   @Delete('del-user')
   async delUser(@Query('id') id: number, @Req() req: FastifyRequest) {
-    const accessToken = req.cookies['access-token'];
+    const accessToken = req.cookies?.[accessTokenLabel] ?? '';
     return this.UsersService.delUser({ userId: Number(id), accessToken });
   }
 
@@ -49,21 +50,5 @@ export class UsersController {
   @UsePipes(new ZodValidationPipe(editUserSchema))
   async editUser(@Body() body: editUserDTO) {
     return this.UsersService.editUser(body);
-  }
-
-  @Post('add-quick-action')
-  @UsePipes(new ZodValidationPipe(addQuickActionSchema))
-  async addQuickAction(@Body() body: addQuickActionDTO) {
-    return this.UsersService.addQuickAction(body);
-  }
-
-  @Delete('delete-quick-action')
-  async deleteQuickAction(@Query('id') id: number) {
-    return this.UsersService.deleteQuickAction(id);
-  }
-
-  @Get('get-quick-actions')
-  async getQuickActions(@Query('userId') userId: number) {
-    return this.UsersService.getQuickActions(userId);
   }
 }

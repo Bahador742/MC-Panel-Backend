@@ -4,25 +4,19 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Server } from 'socket.io';
-import { Permissions } from '../auth/auth.guard';
-import { Permission } from 'src/type & schema/types/user-permissions';
 import si from 'systeminformation';
+import formatGB from 'src/utils/format-gb';
 
 @WebSocketGateway({
   cors: {
-    origin: 'http://localhost:3000',
+    origin: process.env.FRONTEND_URL,
   },
 })
-@Permissions(Permission.DASHBOARD)
 export class MonitoringGateway implements OnGatewayInit {
   @WebSocketServer()
   server!: Server;
 
   private diskStats: any;
-
-  private formatGB(bytes: number): string {
-    return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  }
 
   private async updateDiskStats() {
     const [disks, fileSystems] = await Promise.all([
@@ -36,9 +30,9 @@ export class MonitoringGateway implements OnGatewayInit {
     this.diskStats = {
       type: diskInfo.type,
       model: diskInfo.name,
-      total: this.formatGB(rootFs.size),
-      used: this.formatGB(rootFs.used),
-      available: this.formatGB(rootFs.available),
+      total: formatGB(rootFs.size),
+      used: formatGB(rootFs.used),
+      available: formatGB(rootFs.available),
       percent: rootFs.use.toFixed(1),
     };
   }
@@ -54,15 +48,14 @@ export class MonitoringGateway implements OnGatewayInit {
       this.server.emit('stats', {
         cpu: load.currentLoad.toFixed(1),
         ram: {
-          total: this.formatGB(mem.total),
-          active: this.formatGB(mem.active),
-          available: this.formatGB(mem.available),
-          swapTotal: this.formatGB(mem.swaptotal),
-          swapUsed: this.formatGB(mem.swapused),
-          swapFree: this.formatGB(mem.swapfree),
+          total: formatGB(mem.total),
+          active: formatGB(mem.active),
+          available: formatGB(mem.available),
+          swapTotal: formatGB(mem.swaptotal),
+          swapUsed: formatGB(mem.swapused),
+          swapFree: formatGB(mem.swapfree),
         },
         disk: this.diskStats,
-        
       });
     }, 2000);
   }

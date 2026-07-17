@@ -23,7 +23,7 @@ export const addQuickActionSchema = z.object({
   command: z
     .string('Quick action command is required!')
     .min(1, 'Must be at least 1 character'),
-  userId: z.number("User id is required"),
+  userId: z.number('User id is required'),
 });
 
 export type addUserDTO = z.infer<typeof addUserSchema>;

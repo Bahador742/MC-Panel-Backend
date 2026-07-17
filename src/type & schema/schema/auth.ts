@@ -9,7 +9,7 @@ export const emailSchema = z
   .email('Email format is wrong');
 
 export const usernameSchema = z
-  .string()
+  .string("Username is required")
   .min(3, 'Username must be at least 3 characters!');
 
 export const signInSchema = z.object({
@@ -27,10 +27,9 @@ export const resetPassSchema = z.object({
   code: z
     .string('Verification code is required!')
     .length(6, 'Verification code must be 6 characters long'),
-  signIn: z.boolean("signIn is required!")
+  signIn: z.boolean().optional(),
 });
 
 export type signInDTO = z.infer<typeof signInSchema>;
 export type forgotPassDTO = z.infer<typeof forgotPassSchema>;
 export type resetPassDTO = z.infer<typeof resetPassSchema>;
-

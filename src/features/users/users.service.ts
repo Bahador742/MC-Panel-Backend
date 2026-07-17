@@ -1,14 +1,11 @@
 import {
   BadRequestException,
-  HttpException,
   Injectable,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import {
-  addQuickActionDTO,
   addUserDTO,
   editUserDTO,
 } from 'src/type & schema/schema/users';
@@ -50,10 +47,8 @@ export class UsersService {
     accessToken,
   }: {
     userId: number;
-    accessToken: string | undefined;
+    accessToken: string;
   }) {
-    if (!accessToken) throw new UnauthorizedException();
-    try {
       const payload = await this.jwt.verifyAsync(accessToken, {
         secret: this.config.get('jwt.accessToken').secret,
       });
@@ -63,10 +58,7 @@ export class UsersService {
 
       if (userId) await this.prisma.user.delete({ where: { id: userId } });
       return { message: 'User deleted successfully!' };
-    } catch (error) {
-      if (error instanceof HttpException) throw error;
-      throw new UnauthorizedException('You are not signed in');
-    }
+
   }
 
   async editUser(data: editUserDTO) {
@@ -83,26 +75,5 @@ export class UsersService {
       });
     }
     return { message: 'User updated succesfully!' };
-  }
-
-  async addQuickAction(data: addQuickActionDTO) {
-    await this.prisma.quickAction.create({
-      data,
-    });
-    return { message: 'Quick action added successfully!' };
-  }
-
-  async deleteQuickAction(id: number) {
-    await this.prisma.quickAction.delete({
-      where: { id:Number(id) },
-    });
-    return { message: 'Quick action deleted successfully!' };
-  }
-
-  async getQuickActions(userId: number) {
-    const quickActions = await this.prisma.quickAction.findMany({
-      where: { userId },
-    });
-    return { quickActions, message: 'Quick action added successfully!' };
   }
 }

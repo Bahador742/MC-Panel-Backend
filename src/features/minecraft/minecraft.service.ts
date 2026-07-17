@@ -5,6 +5,8 @@ import path, { join } from 'path';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import pidusage from 'pidusage';
 import fs from 'fs/promises';
+import { addQuickActionDTO } from 'src/type & schema/schema/users';
+import formatGB from 'src/utils/format-gb';
 
 export enum ServerStatus {
   OFFLINE = 'Offline',
@@ -27,9 +29,7 @@ export class MinecraftService {
   ) {}
   public process?: ChildProcessWithoutNullStreams;
   private readonly minecraftPath = join(process.cwd(), 'minecraft');
-  private formatGB(bytes: number): string {
-    return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  }
+
   private state: ServerState = {
     status: ServerStatus.OFFLINE,
     playersOnline: new Set<string>(),
@@ -138,7 +138,7 @@ export class MinecraftService {
     const stats = await pidusage(this.process.pid);
 
     return {
-      ram: this.formatGB(stats.memory),
+      ram: formatGB(stats.memory),
       cpu: stats.cpu,
     };
   }
@@ -181,5 +181,26 @@ export class MinecraftService {
       where: { id: 1 },
     });
     return { serverIP: serverConfig?.startScript };
+  }
+
+  async addQuickAction(data: addQuickActionDTO) {
+    await this.prisma.quickAction.create({
+      data,
+    });
+    return { message: 'Quick action added successfully!' };
+  }
+
+  async deleteQuickAction(id: number) {
+    await this.prisma.quickAction.delete({
+      where: { id: Number(id) },
+    });
+    return { message: 'Quick action deleted successfully!' };
+  }
+
+  async getQuickActions(userId: number) {
+    const quickActions = await this.prisma.quickAction.findMany({
+      where: { userId },
+    });
+    return { quickActions, message: 'Quick action added successfully!' };
   }
 }

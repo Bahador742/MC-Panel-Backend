@@ -7,7 +7,7 @@ import genHash from 'src/utils/gen-hash';
 @Injectable()
 export class AppInitializerService {
   private readonly logger = new Logger(AppInitializerService.name);
-  
+
   constructor(private prisma: PrismaService) {}
 
   async initialize() {
@@ -25,14 +25,16 @@ export class AppInitializerService {
   private async checkEnvironment() {
     const frontendUrl = process.env.FRONTEND_URL;
     const nodeEnv = process.env.NODE_ENV;
-    if (!nodeEnv)
-      this.logger.warn(
-        'Env variable for nodejs environment is not set, some functionalities such as jwt cookie options rely on it. NODE_ENV',
+    if (!nodeEnv) {
+      this.logger.error(
+        'Env variable for nodejs environment is not set. NODE_ENV',
       );
+      throw new Error();
+    }
 
     if (!frontendUrl)
       this.logger.warn(
-        'Env variable for frontend url is not set, some functionalities rely on it. FRONTEND_URL',
+        'Env variable for frontend url is not set. FRONTEND_URL',
       );
   }
 

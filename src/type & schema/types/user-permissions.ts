@@ -1,6 +1,6 @@
-export enum Permission{
-    DASHBOARD="Dashboard",
-    CONSOLE="Console",
-    FILEMANAGER="Filemanager",
-    USERSMANAGER="Usersmanager"
+export enum Permission {
+  DASHBOARD = 'Dashboard',
+  CONSOLE = 'Console',
+  FILEMANAGER = 'Filemanager',
+  USERSMANAGER = 'Usersmanager',
 }

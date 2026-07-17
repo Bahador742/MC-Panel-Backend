@@ -5,6 +5,7 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   test: {
+    include: ['src/**/*.spec.ts'],
     globals: true,
     environment: 'node',
   },

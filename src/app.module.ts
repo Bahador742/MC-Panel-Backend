@@ -32,6 +32,9 @@ import { AppInitializerService } from './services/app-initializer/app-initialize
       load: [jwt, mailerConfig, databaseConfig],
     }),
   ],
-  providers: [AppInitializerService,{ provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [
+    AppInitializerService,
+    { provide: APP_GUARD, useClass: AuthGuard },
+  ],
 })
 export class AppModule {}

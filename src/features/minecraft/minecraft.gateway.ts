@@ -2,20 +2,19 @@ import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 import { MinecraftService } from './minecraft.service';
 import { OnEvent } from '@nestjs/event-emitter';
+import formatGB from 'src/utils/format-gb';
 
 @WebSocketGateway({
   namespace: '/minecraft',
   cors: {
-    origin: 'http://localhost:3000',
+    origin: process.env.FRONTEND_URL,
   },
 })
 export class MinecarftGateway {
   @WebSocketServer()
   server!: Server;
   constructor(private minecraftService: MinecraftService) {}
-  private formatGB(bytes: number): string {
-    return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-  }
+  
   @OnEvent('minecraft.logs')
   handleLog(log: string) {
     this.server.emit('logs', log);
@@ -35,7 +34,7 @@ export class MinecarftGateway {
     setInterval(async () => {
       const usage = await this.minecraftService.getRamUsage();
       if (usage) {
-        this.server.emit('ram', this.formatGB(usage.memory));
+        this.server.emit('ram', formatGB(usage.memory));
       }
     }, 2000);
   }
