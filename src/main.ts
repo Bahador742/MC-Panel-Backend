@@ -8,6 +8,7 @@ import { fastifyCookie } from '@fastify/cookie';
 import fastifyMultipart from '@fastify/multipart';
 import fastifyHelmet from '@fastify/helmet';
 import { AppInitializerService } from './services/app-initializer/app-initializer.service';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -27,6 +28,15 @@ async function bootstrap() {
 
   const initializer = app.get(AppInitializerService);
   await initializer.initialize();
+
+  const config = new DocumentBuilder()
+    .setTitle('MC-Panel API')
+    .setDescription('The MC-Panel API description')
+    .setVersion('1.0')
+    .addTag('mcpanel')
+    .build();
+  const documentFactory = () => SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, documentFactory);
 
   await app.listen(process.env.PORT ?? 5834);
 }

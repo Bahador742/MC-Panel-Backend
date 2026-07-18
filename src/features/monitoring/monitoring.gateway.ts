@@ -8,6 +8,7 @@ import si from 'systeminformation';
 import formatGB from 'src/utils/format-gb';
 
 @WebSocketGateway({
+  namespace: '/monitoring',
   cors: {
     origin: process.env.FRONTEND_URL,
   },
@@ -57,6 +58,6 @@ export class MonitoringGateway implements OnGatewayInit {
         },
         disk: this.diskStats,
       });
-    }, 2000);
+    }, 2500);
   }
 }
