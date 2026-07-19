@@ -10,6 +10,7 @@ import { MinecraftService } from './minecraft.service';
 import { Permission } from 'src/type & schema/types/user-permissions';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { accessTokenLabel } from '../auth/vars';
 
 interface AuthenticatedSocket extends Socket {
   user?: {
@@ -43,11 +44,11 @@ export class MinecarftGateway implements OnGatewayInit {
     const match = cookieHeader
       .split(';')
       .map((c) => c.trim())
-      .find((c) => c.startsWith('access-token='));
+      .find((c) => c.startsWith(`${accessTokenLabel}=`));
 
     if (!match) return undefined;
 
-    return decodeURIComponent(match.slice('access-token='.length));
+    return decodeURIComponent(match.slice(`${accessTokenLabel}=`.length));
   }
 
   afterInit() {

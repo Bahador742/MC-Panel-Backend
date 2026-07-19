@@ -5,8 +5,8 @@ import path, { join } from 'path';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import pidusage from 'pidusage';
 import fs from 'fs/promises';
-import { addQuickActionDTO } from 'src/type & schema/schema/users';
 import formatGB from 'src/utils/format-gb';
+import { AddQuickActionDto } from 'src/type & schema/schema/users';
 
 export enum ServerStatus {
   OFFLINE = 'Offline',
@@ -27,6 +27,7 @@ export class MinecraftService {
     private eventEmitter: EventEmitter2,
     private prisma: PrismaService,
   ) {}
+  
   public process?: ChildProcessWithoutNullStreams;
   private readonly minecraftPath = join(process.cwd(), 'minecraft');
 
@@ -183,7 +184,7 @@ export class MinecraftService {
     return { serverIP: serverConfig?.startScript };
   }
 
-  async addQuickAction(data: addQuickActionDTO) {
+  async addQuickAction(data: AddQuickActionDto) {
     await this.prisma.quickAction.create({
       data,
     });

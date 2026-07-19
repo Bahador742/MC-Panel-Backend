@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/services/prisma/prisma.service';
 import { UsersService } from '../users/users.service';
-import { resetPassDTO, signInDTO } from 'src/type & schema/schema/auth';
 import bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { RedisService } from 'src/services/redis/redis.service';
@@ -11,6 +10,7 @@ import genHash from 'src/utils/gen-hash';
 import { ConfigService } from '@nestjs/config';
 import { UserModel } from 'src/generated/prisma/models';
 import { redisKeys } from './vars';
+import { ResetPassDto, SignInDto } from 'src/type & schema/schema/auth';
 
 @Injectable()
 export class AuthService {
@@ -60,7 +60,7 @@ export class AuthService {
     };
   }
 
-  async signIn(data: signInDTO) {
+  async signIn(data: SignInDto) {
     const user = await this.users.findByUsername(data.username);
     if (!user) throw new BadRequestException('User not found');
 
@@ -142,7 +142,7 @@ export class AuthService {
     return { message: 'Verification code was sent to your email.' };
   }
 
-  async resetPass(data: resetPassDTO) {
+  async resetPass(data: ResetPassDto) {
     const user = await this.users.findByUsername(data.username);
     if (!user) throw new BadRequestException('User not found');
 

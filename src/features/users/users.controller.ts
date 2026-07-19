@@ -7,22 +7,13 @@ import {
   Put,
   Query,
   Req,
-  UsePipes,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { Permissions } from '../auth/auth.guard';
 import { Permission } from 'src/type & schema/types/user-permissions';
-import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
-import {
-  type addQuickActionDTO,
-  addQuickActionSchema,
-  type addUserDTO,
-  addUserSchema,
-  type editUserDTO,
-  editUserSchema,
-} from 'src/type & schema/schema/users';
 import { type FastifyRequest } from 'fastify';
 import { accessTokenLabel } from '../auth/vars';
+import { AddUserDto, EditUserDto } from 'src/type & schema/schema/users';
 
 @Controller('users')
 @Permissions(Permission.USERSMANAGER)
@@ -35,8 +26,7 @@ export class UsersController {
   }
 
   @Post('add-user')
-  @UsePipes(new ZodValidationPipe(addUserSchema))
-  async addUser(@Body() body: addUserDTO) {
+  async addUser(@Body() body: AddUserDto) {
     return this.UsersService.addUser(body);
   }
 
@@ -47,8 +37,7 @@ export class UsersController {
   }
 
   @Put('edit-user')
-  @UsePipes(new ZodValidationPipe(editUserSchema))
-  async editUser(@Body() body: editUserDTO) {
+  async editUser(@Body() body: EditUserDto) {
     return this.UsersService.editUser(body);
   }
 }

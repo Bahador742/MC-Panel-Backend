@@ -5,10 +5,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from 'src/services/prisma/prisma.service';
-import {
-  addUserDTO,
-  editUserDTO,
-} from 'src/type & schema/schema/users';
+import { AddUserDto, EditUserDto } from 'src/type & schema/schema/users';
 import genHash from 'src/utils/gen-hash';
 
 @Injectable()
@@ -33,7 +30,7 @@ export class UsersService {
     return this.prisma.user.findMany();
   }
 
-  async addUser(data: addUserDTO) {
+  async addUser(data: AddUserDto) {
     const hashedPassword = await genHash(data.password, 12);
 
     await this.prisma.user.create({
@@ -61,7 +58,7 @@ export class UsersService {
 
   }
 
-  async editUser(data: editUserDTO) {
+  async editUser(data: EditUserDto) {
     if (data.password) {
       const hashedPassword = await genHash(data.password, 12);
       await this.prisma.user.update({

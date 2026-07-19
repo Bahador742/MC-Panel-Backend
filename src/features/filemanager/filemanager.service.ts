@@ -4,14 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  createDirDTO,
-  createFileDTO,
-  deleteDTO,
-  editFileDTO,
-  renameDTO,
-  wgetDTO,
-} from 'src/type & schema/schema/filemanager';
 import { writeFile, mkdir, rm, rename, readdir, stat } from 'fs/promises';
 import { basename, dirname, extname, join, resolve } from 'path';
 import { pipeline } from 'stream/promises';
@@ -20,6 +12,7 @@ import { FastifyReply } from 'fastify';
 import axios from 'axios';
 import archiver from 'archiver';
 import unzipper from 'unzipper';
+import { CreateDirDto, CreateFileDto, DeleteDto, EditFileDto, RenameDto, WgetDto } from 'src/type & schema/schema/filemanager';
 
 @Injectable()
 export class FilemanagerService {
@@ -55,7 +48,7 @@ export class FilemanagerService {
     }
   }
 
-  async createFile(data: createFileDTO) {
+  async createFile(data: CreateFileDto) {
     try {
       const filePath = this.checkPath(join(data.path, data.filename));
 
@@ -69,7 +62,7 @@ export class FilemanagerService {
     }
   }
 
-  async createDir(data: createDirDTO) {
+  async createDir(data: CreateDirDto) {
     try {
       const dirPath = this.checkPath(join(data.path, data.dirname));
 
@@ -83,7 +76,7 @@ export class FilemanagerService {
     }
   }
 
-  async delete(data: deleteDTO) {
+  async delete(data: DeleteDto) {
     try {
       await Promise.all(
         data.paths.map((p) => {
@@ -102,7 +95,7 @@ export class FilemanagerService {
     }
   }
 
-  async renameOrMove(data: renameDTO) {
+  async renameOrMove(data: RenameDto) {
     try {
       const oldPath = this.checkPath(data.path);
       const newPath = this.checkPath(data.newPath);
@@ -120,7 +113,7 @@ export class FilemanagerService {
     }
   }
 
-  async editFile(data: editFileDTO) {
+  async editFile(data: EditFileDto) {
     try {
       const filePath = this.checkPath(join(data.path));
       await writeFile(filePath, data.newContent, { flag: 'r+' });
@@ -245,7 +238,7 @@ export class FilemanagerService {
     return rep.send(createReadStream(filePath));
   }
 
-  async wget(data: wgetDTO) {
+  async wget(data: WgetDto) {
     const filePath = this.checkPath(data.path);
 
     await mkdir(dirname(filePath), { recursive: true });

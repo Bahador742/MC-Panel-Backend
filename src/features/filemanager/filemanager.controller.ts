@@ -8,28 +8,20 @@ import {
   Query,
   Req,
   Res,
-  UsePipes,
 } from '@nestjs/common';
-import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
-import {
-  type createDirDTO,
-  createDirSchema,
-  createFileSchema,
-  type createFileDTO,
-  deleteSchema,
-  type deleteDTO,
-  renameSchema,
-  type renameDTO,
-  editFileSchema,
-  type editFileDTO,
-  uploadFileSchema,
-  type wgetDTO,
-  wgetSchema,
-} from 'src/type & schema/schema/filemanager';
+
 import { FilemanagerService } from './filemanager.service';
 import { Permissions } from '../auth/auth.guard';
 import { Permission } from 'src/type & schema/types/user-permissions';
 import { type FastifyReply, type FastifyRequest } from 'fastify';
+import {
+  CreateDirDto,
+  CreateFileDto,
+  DeleteDto,
+  EditFileDto,
+  RenameDto,
+  WgetDto,
+} from 'src/type & schema/schema/filemanager';
 
 @Controller('filemanager')
 @Permissions(Permission.FILEMANAGER)
@@ -42,47 +34,41 @@ export class FileManagerController {
   }
 
   @Post('create-file')
-  @UsePipes(new ZodValidationPipe(createFileSchema))
-  async createFile(@Body() body: createFileDTO) {
+  async createFile(@Body() body: CreateFileDto) {
     return this.filemanagerService.createFile(body);
   }
 
   @Post('create-dir')
-  @UsePipes(new ZodValidationPipe(createDirSchema))
-  async createDir(@Body() body: createDirDTO) {
+  async createDir(@Body() body: CreateDirDto) {
     return this.filemanagerService.createDir(body);
   }
 
   @Post('delete')
-  @UsePipes(new ZodValidationPipe(deleteSchema))
-  async deleteFile(@Body() body: deleteDTO) {
+  async deleteFile(@Body() body: DeleteDto) {
     return this.filemanagerService.delete(body);
   }
 
   @Put('rename')
-  @UsePipes(new ZodValidationPipe(renameSchema))
-  async rename(@Body() body: renameDTO) {
+  async rename(@Body() body: RenameDto) {
     return this.filemanagerService.renameOrMove(body);
   }
 
   @Put('edit-file')
-  @UsePipes(new ZodValidationPipe(editFileSchema))
-  async editFile(@Body() body: editFileDTO) {
+  async editFile(@Body() body: EditFileDto) {
     return this.filemanagerService.editFile(body);
   }
 
   @Post('compress/:path')
   async compressDir(@Param('path') path: string) {
-      return this.filemanagerService.compress(path)
+    return this.filemanagerService.compress(path);
   }
 
   @Post('decompress/:path')
   async decompressDir(@Param('path') path: string) {
-
+    return this.filemanagerService.decompress(path);
   }
 
   @Post('upload')
-  @UsePipes(new ZodValidationPipe(uploadFileSchema))
   async upload(@Req() req: FastifyRequest) {
     let file;
     let path = '';
@@ -103,8 +89,7 @@ export class FileManagerController {
   }
 
   @Post('wget')
-  @UsePipes(new ZodValidationPipe(wgetSchema))
-  async wget(@Body() body: wgetDTO) {
+  async wget(@Body() body: WgetDto) {
     return this.filemanagerService.wget(body);
   }
 }

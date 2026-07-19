@@ -1,4 +1,5 @@
-import z from 'zod';
+import { z } from 'zod';
+import { createZodDto } from 'nestjs-zod';
 
 export const passwordSchema = z
   .string('Password is required')
@@ -9,7 +10,7 @@ export const emailSchema = z
   .email('Email format is wrong');
 
 export const usernameSchema = z
-  .string("Username is required")
+  .string('Username is required')
   .min(3, 'Username must be at least 3 characters!');
 
 export const signInSchema = z.object({
@@ -30,6 +31,8 @@ export const resetPassSchema = z.object({
   signIn: z.boolean().optional(),
 });
 
-export type signInDTO = z.infer<typeof signInSchema>;
-export type forgotPassDTO = z.infer<typeof forgotPassSchema>;
-export type resetPassDTO = z.infer<typeof resetPassSchema>;
+export class SignInDto extends createZodDto(signInSchema) {}
+
+export class ForgotPassDto extends createZodDto(forgotPassSchema) {}
+
+export class ResetPassDto extends createZodDto(resetPassSchema) {}

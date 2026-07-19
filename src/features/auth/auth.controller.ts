@@ -6,18 +6,9 @@ import {
   Post,
   Req,
   Res,
-  UsePipes,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import {
-  type forgotPassDTO,
-  forgotPassSchema,
-  resetPassSchema,
-  signInSchema,
-  type signInDTO,
-  type resetPassDTO,
-} from 'src/type & schema/schema/auth';
-import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
+
 import { type FastifyRequest, type FastifyReply } from 'fastify';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -27,6 +18,7 @@ import {
   refreshTokenLabel,
   sessionIDLabel,
 } from './vars';
+import { ForgotPassDto, ResetPassDto, SignInDto } from 'src/type & schema/schema/auth';
 
 @Controller('auth')
 export class AuthController {
@@ -40,9 +32,8 @@ export class AuthController {
   }
 
   @Post('sign-in')
-  @UsePipes(new ZodValidationPipe(signInSchema))
   async signIn(
-    @Body() body: signInDTO,
+    @Body() body: SignInDto,
     @Req() req: FastifyRequest,
     @Res() rep: FastifyReply,
   ) {
@@ -105,14 +96,12 @@ export class AuthController {
   }
 
   @Post('forgot-pass')
-  @UsePipes(new ZodValidationPipe(forgotPassSchema))
-  async forgotPass(@Body() body: forgotPassDTO) {
+  async forgotPass(@Body() body: ForgotPassDto) {
     return this.authService.forgotPass(body.email);
   }
 
   @Post('reset-pass')
-  @UsePipes(new ZodValidationPipe(resetPassSchema))
-  async resetPass(@Body() body: resetPassDTO) {
+  async resetPass(@Body() body: ResetPassDto) {
     return this.authService.resetPass(body);
   }
 }

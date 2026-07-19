@@ -5,16 +5,11 @@ import {
   Get,
   Post,
   Query,
-  UsePipes,
 } from '@nestjs/common';
 import { MinecraftService } from './minecraft.service';
-import {
-  type addQuickActionDTO,
-  addQuickActionSchema,
-} from 'src/type & schema/schema/users';
-import { ZodValidationPipe } from 'src/common/pipes/zod-validation';
 import { Permissions } from '../auth/auth.guard';
 import { Permission } from 'src/type & schema/types/user-permissions';
+import { AddQuickActionDto } from 'src/type & schema/schema/users';
 
 @Controller('minecraft')
 export class MinecraftController {
@@ -58,8 +53,7 @@ export class MinecraftController {
   }
 
   @Post('add-quick-action')
-  @UsePipes(new ZodValidationPipe(addQuickActionSchema))
-  async addQuickAction(@Body() body: addQuickActionDTO) {
+  async addQuickAction(@Body() body: AddQuickActionDto) {
     return this.minecraftService.addQuickAction(body);
   }
 
@@ -67,5 +61,4 @@ export class MinecraftController {
   async deleteQuickAction(@Query('id') id: number) {
     return this.minecraftService.deleteQuickAction(id);
   }
-
 }

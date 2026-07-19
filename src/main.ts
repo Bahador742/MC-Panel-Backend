@@ -9,6 +9,7 @@ import fastifyMultipart from '@fastify/multipart';
 import fastifyHelmet from '@fastify/helmet';
 import { AppInitializerService } from './services/app-initializer/app-initializer.service';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import {cleanupOpenApiDoc, ZodValidationPipe} from "nestjs-zod"
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -24,6 +25,7 @@ async function bootstrap() {
   app.enableCors({
     origin: process.env.FRONTEND_URL,
   });
+  app.useGlobalPipes(new ZodValidationPipe());
   app.setGlobalPrefix('/api');
 
   const initializer = app.get(AppInitializerService);
@@ -35,9 +37,8 @@ async function bootstrap() {
     .setVersion('1.0')
     .addTag('mcpanel')
     .build();
-  const documentFactory = () => SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, documentFactory);
-
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, cleanupOpenApiDoc(document));
   await app.listen(process.env.PORT ?? 5834);
 }
 bootstrap();
