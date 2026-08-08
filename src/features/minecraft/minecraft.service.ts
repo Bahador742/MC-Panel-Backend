@@ -27,7 +27,7 @@ export class MinecraftService {
     private eventEmitter: EventEmitter2,
     private prisma: PrismaService,
   ) {}
-  
+
   public process?: ChildProcessWithoutNullStreams;
   private readonly minecraftPath = join(process.cwd(), 'minecraft');
 
@@ -36,18 +36,12 @@ export class MinecraftService {
     playersOnline: new Set<string>(),
   };
 
-  async getRamUsage(): Promise<any> {
-    if (this.process) {
-      const x = await pidusage(this.process?.pid!);
-      return x;
-    }
-  }
-
   async start() {
     if (this.process) return;
     const serverConf = await this.prisma.serverConfig.findUnique({
       where: { id: 1 },
     });
+
     this.process = spawn(serverConf?.startScript!, {
       cwd: this.minecraftPath,
       shell: true,
@@ -181,10 +175,11 @@ export class MinecraftService {
     const serverConfig = await this.prisma.serverConfig.findUnique({
       where: { id: 1 },
     });
-    return { serverIP: serverConfig?.startScript };
+    return { startScript: serverConfig?.startScript };
   }
 
   async addQuickAction(data: AddQuickActionDto) {
+
     await this.prisma.quickAction.create({
       data,
     });
@@ -198,10 +193,10 @@ export class MinecraftService {
     return { message: 'Quick action deleted successfully!' };
   }
 
-  async getQuickActions(userId: number) {
+  async getQuickActions(userId: string) {
     const quickActions = await this.prisma.quickAction.findMany({
-      where: { userId },
+      where: { userId: Number(userId) },
     });
-    return { quickActions, message: 'Quick action added successfully!' };
+    return quickActions;
   }
 }

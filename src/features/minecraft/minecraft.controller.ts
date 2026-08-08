@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { MinecraftService } from './minecraft.service';
 import { Permissions } from '../auth/auth.guard';
 import { Permission } from 'src/type & schema/types/user-permissions';
@@ -38,7 +31,28 @@ export class MinecraftController {
   restart() {
     return this.minecraftService.restart();
   }
+  @Post('change-start-script')
+  @Permissions(Permission.DASHBOARD)
+  changeStartScript(@Body() body) {
+    return this.minecraftService.changeStartScript(body.startscript);
+  }
 
+  @Post('change-serverip')
+  @Permissions(Permission.DASHBOARD)
+  changeServerIP(@Body() body) {
+    return this.minecraftService.changeServerIP(body.serverip);
+  }
+  @Get('get-serverip')
+  @Permissions(Permission.DASHBOARD)
+  getServerIP() {
+    return this.minecraftService.getServerIP();
+  }
+
+  @Get('get-start-script')
+  @Permissions(Permission.DASHBOARD)
+  getStartScript() {
+    return this.minecraftService.getServerStartScript();
+  }
   // console
 
   @Post('command')
@@ -48,7 +62,7 @@ export class MinecraftController {
   }
 
   @Get('get-quick-actions')
-  async getQuickActions(@Query('userId') userId: number) {
+  async getQuickActions(@Query('userId') userId: string) {
     return this.minecraftService.getQuickActions(userId);
   }
 

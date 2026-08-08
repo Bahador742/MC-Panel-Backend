@@ -4,15 +4,30 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { writeFile, mkdir, rm, rename, readdir, stat } from 'fs/promises';
+import {
+  writeFile,
+  mkdir,
+  rm,
+  rename,
+  readdir,
+  stat,
+  readFile,
+} from 'fs/promises';
 import { basename, dirname, extname, join, resolve } from 'path';
 import { pipeline } from 'stream/promises';
 import { createReadStream, createWriteStream, Stats } from 'fs';
 import { FastifyReply } from 'fastify';
 import axios from 'axios';
-import archiver from 'archiver';
+const { ZipArchive } = require('archiver');
 import unzipper from 'unzipper';
-import { CreateDirDto, CreateFileDto, DeleteDto, EditFileDto, RenameDto, WgetDto } from 'src/type & schema/schema/filemanager';
+import {
+  CreateDirDto,
+  CreateFileDto,
+  DeleteDto,
+  EditFileDto,
+  RenameDto,
+  WgetDto,
+} from 'src/type & schema/schema/filemanager';
 
 @Injectable()
 export class FilemanagerService {
@@ -46,6 +61,27 @@ export class FilemanagerService {
 
       throw error;
     }
+  }
+
+  async getFileContent(path: string) {
+    const filePath = this.checkPath(path);
+    let fileStat: Stats;
+
+    try {
+      fileStat = await stat(filePath);
+    } catch (err: any) {
+      if (err.code === 'ENOENT') {
+        throw new NotFoundException('File not found');
+      }
+
+      throw err;
+    }
+
+    if (fileStat.isDirectory()) {
+      throw new BadRequestException('Path is a directory, not a file');
+    }
+    const fileContent = await readFile(filePath, 'utf-8');
+    return { fileContent, message: 'File content retrieved successfully!' };
   }
 
   async createFile(data: CreateFileDto) {
@@ -87,6 +123,7 @@ export class FilemanagerService {
           });
         }),
       );
+      return { message: 'Files deleted successfully!' };
     } catch (error: any) {
       if (error.code === 'ENOENT')
         throw new NotFoundException('File or Folder not found');
@@ -97,10 +134,14 @@ export class FilemanagerService {
 
   async renameOrMove(data: RenameDto) {
     try {
-      const oldPath = this.checkPath(data.path);
-      const newPath = this.checkPath(data.newPath);
+      await Promise.all(
+        data.paths.map((i) => {
+          const oldPath = this.checkPath(i.path);
+          const newPath = this.checkPath(i.newPath);
 
-      await rename(oldPath, newPath);
+          return rename(oldPath, newPath);
+        }),
+      );
 
       return {
         message: 'success',
@@ -116,7 +157,7 @@ export class FilemanagerService {
   async editFile(data: EditFileDto) {
     try {
       const filePath = this.checkPath(join(data.path));
-      await writeFile(filePath, data.newContent, { flag: 'r+' });
+      await writeFile(filePath, data.newContent, { flag: 'w' });
       return { message: 'File edited successfully!' };
     } catch (error: any) {
       if (error.code === 'ENOENT')
@@ -129,38 +170,34 @@ export class FilemanagerService {
   async compress(path: string) {
     const dirPath = this.checkPath(path);
 
-    let dirStat: Stats;
-
-    try {
-      dirStat = await stat(dirPath);
-    } catch (err: any) {
+    const dirStat = await stat(dirPath).catch((err: any) => {
       if (err.code === 'ENOENT') {
         throw new NotFoundException('Directory not found');
       }
-
       throw err;
+    });
+
+    if (dirStat.isFile()) {
+      throw new BadRequestException('Path is a File, not a directory');
     }
 
-    if (dirStat.isFile())
-      throw new BadRequestException('Path is a File, not a directory');
-
-    const archive = archiver('zip', {
-      zlib: { level: 9 },
-    });
     const zipPath = `${dirPath}.zip`;
     const output = createWriteStream(zipPath);
+    const archive = new ZipArchive('zip', { zlib: { level: 9 } });
+
+    archive.on('error', (err: any) => {
+      throw err;
+    });
+
     archive.pipe(output);
     archive.directory(dirPath, basename(dirPath));
 
-    const finished = new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       output.on('close', resolve);
       output.on('error', reject);
       archive.on('error', reject);
+      archive.finalize();
     });
-
-    archive.finalize();
-
-    await finished;
 
     return { message: 'Directory Compressed Successfully!' };
   }
@@ -212,7 +249,6 @@ export class FilemanagerService {
 
   async download(path: string, rep: FastifyReply) {
     const filePath = this.checkPath(path);
-
     let fileStat: Stats;
 
     try {
@@ -239,7 +275,7 @@ export class FilemanagerService {
   }
 
   async wget(data: WgetDto) {
-    const filePath = this.checkPath(data.path);
+    const filePath = this.checkPath(join(data.path, data.filename));
 
     await mkdir(dirname(filePath), { recursive: true });
 

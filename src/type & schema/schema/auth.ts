@@ -23,7 +23,7 @@ export const forgotPassSchema = z.object({
 });
 
 export const resetPassSchema = z.object({
-  username: usernameSchema,
+email: emailSchema,
   newPass: passwordSchema,
   code: z
     .string('Verification code is required!')

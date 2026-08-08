@@ -43,7 +43,7 @@ export class MailerService implements OnModuleInit {
         <div style="font-size: 22px; font-weight: bold; color: #e63946;">
           ${verificationCode}
         </div>
-        <p>This code will expire in <b>15 minutes</b>.</p>
+        <p>This code will expire in <b>5 minutes</b>.</p>
       </div>
     `,
     });

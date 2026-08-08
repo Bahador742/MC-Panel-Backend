@@ -21,7 +21,7 @@ model User {
   password String
   permissions String[]
   isAdmin Boolean @default(false)
-  quicActions QuickAction[]
+  quicActions QuickAction[]   
 }
 
 model ServerConfig {

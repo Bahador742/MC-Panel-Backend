@@ -9,7 +9,8 @@ import fastifyMultipart from '@fastify/multipart';
 import fastifyHelmet from '@fastify/helmet';
 import { AppInitializerService } from './services/app-initializer/app-initializer.service';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import {cleanupOpenApiDoc, ZodValidationPipe} from "nestjs-zod"
+import { cleanupOpenApiDoc, createZodValidationPipe } from 'nestjs-zod';
+import { BadRequestException } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -24,6 +25,17 @@ async function bootstrap() {
 
   app.enableCors({
     origin: process.env.FRONTEND_URL,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  });
+
+  const ZodValidationPipe = createZodValidationPipe({
+    createValidationException: (error: any) => {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: error.issues[0].message,
+      });
+    },
   });
   app.useGlobalPipes(new ZodValidationPipe());
   app.setGlobalPrefix('/api');

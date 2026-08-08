@@ -37,7 +37,8 @@ export class UsersController {
   }
 
   @Put('edit-user')
-  async editUser(@Body() body: EditUserDto) {
-    return this.UsersService.editUser(body);
+  async editUser(@Req() req: FastifyRequest, @Body() body: EditUserDto) {
+    const accessToken = req.cookies[accessTokenLabel];
+    return this.UsersService.editUser({ data: body, token: accessToken ?? "" });
   }
 }

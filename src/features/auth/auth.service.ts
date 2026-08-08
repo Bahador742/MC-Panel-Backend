@@ -70,7 +70,13 @@ export class AuthService {
     const accessToken = await this.signAccessToken(user);
     const { sessionID, refreshToken } = await this.signRefreshToken(user.id);
 
-    return { accessToken, refreshToken, sessionID };
+    return {
+      accessToken,
+      refreshToken,
+      sessionID,
+      permissions: user.permissions,
+      isAdmin: user.isAdmin 
+    };
   }
 
   async signOut({
@@ -119,6 +125,14 @@ export class AuthService {
     return { accessToken, newRefreshToken };
   }
 
+  async me(token: string) {
+    const payload = await this.jwt.verifyAsync(token, {
+      secret: this.jwtAccessConfig.secret,
+    });
+    const user = await this.users.findByID(payload.sub);
+    return user;
+  }
+
   async forgotPass(email: string) {
     const user = await this.users.findByEmail(email);
     if (!user) throw new BadRequestException('User not found');
@@ -136,14 +150,14 @@ export class AuthService {
 
     await this.mailer.SendResetPasswordCode(email, code);
     await this.redis.client.set(redisKeys.verificationCode(email), code, {
-      expiration: { type: 'EX', value: 900 },
+      expiration: { type: 'EX', value: 300 },
     });
 
     return { message: 'Verification code was sent to your email.' };
   }
 
   async resetPass(data: ResetPassDto) {
-    const user = await this.users.findByUsername(data.username);
+    const user = await this.users.findByEmail(data.email);
     if (!user) throw new BadRequestException('User not found');
 
     const redisCode = await this.redis.client.get(
@@ -158,13 +172,11 @@ export class AuthService {
 
     await this.prisma.user.update({
       data: { password },
-      where: { username: data.username },
+      where: { email: data.email },
     });
     await this.redis.client.del(redisKeys.verificationCode(user.email));
 
     if (data.signIn)
-      return this.signIn({ password: data.newPass, username: data.username });
-
-    return { message: 'Password changed successfully.' };
+      return this.signIn({ password: data.newPass, username: user.username });
   }
 }

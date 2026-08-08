@@ -6,6 +6,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
@@ -18,7 +19,11 @@ import {
   refreshTokenLabel,
   sessionIDLabel,
 } from './vars';
-import { ForgotPassDto, ResetPassDto, SignInDto } from 'src/type & schema/schema/auth';
+import {
+  ForgotPassDto,
+  ResetPassDto,
+  SignInDto,
+} from 'src/type & schema/schema/auth';
 
 @Controller('auth')
 export class AuthController {
@@ -34,13 +39,9 @@ export class AuthController {
   @Post('sign-in')
   async signIn(
     @Body() body: SignInDto,
-    @Req() req: FastifyRequest,
     @Res() rep: FastifyReply,
   ) {
-    const cantSignIn = req.cookies?.[sessionIDLabel];
-    if (cantSignIn) throw new BadRequestException('You are already signed in!');
-
-    const { accessToken, refreshToken, sessionID } =
+    const { accessToken, refreshToken, sessionID, permissions, isAdmin } =
       await this.authService.signIn(body);
 
     rep.setCookie(accessTokenLabel, accessToken, {
@@ -52,7 +53,11 @@ export class AuthController {
       maxAge: refreshMaxAge,
     });
     rep.setCookie(sessionIDLabel, sessionID, this.jwtCookieOptions);
-    return rep.send({ message: 'Signed in successfully!' });
+    return rep.send({
+      message: 'Signed in successfully!',
+      permissions,
+      isAdmin,
+    });
   }
 
   @Get('sign-out')
@@ -95,13 +100,41 @@ export class AuthController {
     return rep.send({ message: 'Tokens refreshed successfully!' });
   }
 
+  @Get('me')
+  async me(@Req() req: FastifyRequest) {
+    const token = req.cookies[accessTokenLabel];
+    if (!token) throw new UnauthorizedException('You are not signed in');
+    return this.authService.me(token);
+  }
+
   @Post('forgot-pass')
   async forgotPass(@Body() body: ForgotPassDto) {
     return this.authService.forgotPass(body.email);
   }
 
   @Post('reset-pass')
-  async resetPass(@Body() body: ResetPassDto) {
-    return this.authService.resetPass(body);
+  async resetPass(
+    @Body() body: ResetPassDto,
+    @Res({ passthrough: true }) rep: FastifyReply,
+  ) {
+    const result = await this.authService.resetPass(body);
+
+    if (body.signIn) {
+      rep.setCookie(accessTokenLabel, result?.accessToken!, {
+        ...this.jwtCookieOptions,
+        maxAge: accessMaxAge,
+      });
+      rep.setCookie(refreshTokenLabel, result?.refreshToken!, {
+        ...this.jwtCookieOptions,
+        maxAge: refreshMaxAge,
+      });
+      rep.setCookie(sessionIDLabel, result?.sessionID!, this.jwtCookieOptions);
+      return rep.send({
+        message: 'Signed in successfully!',
+        permissions: result?.permissions,
+        isAdmin: result?.isAdmin,
+      });
+    }
+    return { message: 'Password changed successfully.' };
   }
 }

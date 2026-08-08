@@ -17,8 +17,12 @@ export const deleteSchema = z.object({
 });
 
 export const renameSchema = z.object({
-  path: z.string('Path is required'),
-  newPath: z.string('New path is required'),
+  paths: z.array(
+    z.object({
+      path: z.string('Path is required'),
+      newPath: z.string('New path is required'),
+    }),
+  ),
 });
 
 export const editFileSchema = z.object({
@@ -33,6 +37,7 @@ export const uploadFileSchema = z.object({
 export const wgetSchema = z.object({
   url: z.string('URL is required').url('Invalid URL'),
   path: z.string('Path is required'),
+  filename: z.string('Filename is required'),
 });
 
 export class CreateFileDto extends createZodDto(createFileSchema) {}

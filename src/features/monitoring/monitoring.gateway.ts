@@ -10,7 +10,8 @@ import formatGB from 'src/utils/format-gb';
 @WebSocketGateway({
   namespace: '/monitoring',
   cors: {
-    origin: process.env.FRONTEND_URL,
+    origin: "http://localhost:5173",
+    credentials: true,
   },
 })
 export class MonitoringGateway implements OnGatewayInit {

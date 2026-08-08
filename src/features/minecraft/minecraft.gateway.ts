@@ -5,7 +5,6 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { OnEvent } from '@nestjs/event-emitter';
-import formatGB from 'src/utils/format-gb';
 import { MinecraftService } from './minecraft.service';
 import { Permission } from 'src/type & schema/types/user-permissions';
 import { JwtService } from '@nestjs/jwt';
@@ -108,9 +107,12 @@ export class MinecarftGateway implements OnGatewayInit {
     });
 
     setInterval(async () => {
-      const usage = await this.minecraftService.getRamUsage();
+      const usage = await this.minecraftService.getMinecraftRamUsage();
       if (usage) {
-        this.server.to('dashboard').emit('ram', formatGB(usage.memory));
+        this.server.to('dashboard').emit('metrics', {
+          cpu: usage.cpu,
+          ram: usage.ram
+        });
       }
     }, 2000);
   }

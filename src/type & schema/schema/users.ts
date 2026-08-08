@@ -16,6 +16,7 @@ export const addUserSchema = z.object({
 });
 
 export const editUserSchema = z.object({
+  id: z.number(),
   username: usernameSchema,
   email: emailSchema,
   password: passwordSchema.optional(),

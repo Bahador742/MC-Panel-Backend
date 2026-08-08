@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -31,6 +32,16 @@ export class UsersService {
   }
 
   async addUser(data: AddUserDto) {
+    const dupUsername = await this.findByUsername(data.username);
+    const dupEmail = await this.findByEmail(data.email);
+
+    if (dupUsername)
+      throw new ConflictException(
+        'A user with the given username already exists!',
+      );
+    if (dupEmail)
+      throw new ConflictException('A User with the given email already exists');
+
     const hashedPassword = await genHash(data.password, 12);
 
     await this.prisma.user.create({
@@ -46,29 +57,38 @@ export class UsersService {
     userId: number;
     accessToken: string;
   }) {
-      const payload = await this.jwt.verifyAsync(accessToken, {
-        secret: this.config.get('jwt.accessToken').secret,
-      });
+    const payload = await this.jwt.verifyAsync(accessToken, {
+      secret: this.config.get('jwt.accessToken').secret,
+    });
+    if (userId === payload.sub)
+      throw new BadRequestException("You can't delete yourself!");
+    const user = await this.findByID(userId);
+    if (!payload.isAdmin && user?.isAdmin)
+      throw new BadRequestException('You cannot delete an admin');
 
-      if (userId === payload.sub)
-        throw new BadRequestException("You can't delete yourself!");
-
-      if (userId) await this.prisma.user.delete({ where: { id: userId } });
-      return { message: 'User deleted successfully!' };
-
+    if (userId) await this.prisma.user.delete({ where: { id: userId } });
+    return { message: 'User deleted successfully!' };
   }
 
-  async editUser(data: EditUserDto) {
+  async editUser({ data, token }: { data: EditUserDto; token: string }) {
+    const user = await this.findByID(data.id);
+    const payload = await this.jwt.verifyAsync(token, {
+      secret: this.config.get('jwt.accessToken').secret,
+    });
+    if (!payload.isAdmin && user?.isAdmin)
+      throw new BadRequestException('You cannot edit an admin');
+    const { id, ...dwid } = data;
+
     if (data.password) {
       const hashedPassword = await genHash(data.password, 12);
       await this.prisma.user.update({
-        where: { username: data.username },
-        data: { ...data, password: hashedPassword },
+        where: { id: data.id },
+        data: { ...dwid, password: hashedPassword },
       });
     } else {
       await this.prisma.user.update({
-        where: { username: data.username },
-        data,
+        where: { id: data.id },
+        data: dwid,
       });
     }
     return { message: 'User updated succesfully!' };

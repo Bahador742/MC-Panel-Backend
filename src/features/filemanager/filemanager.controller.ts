@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -32,6 +33,10 @@ export class FileManagerController {
   async getFiles(@Query('path') path: string) {
     return this.filemanagerService.getAll(path);
   }
+  @Get('get-file-content')
+  async getFileContent(@Query('path') path: string) {
+    return this.filemanagerService.getFileContent(path);
+  }
 
   @Post('create-file')
   async createFile(@Body() body: CreateFileDto) {
@@ -58,33 +63,36 @@ export class FileManagerController {
     return this.filemanagerService.editFile(body);
   }
 
-  @Post('compress/:path')
-  async compressDir(@Param('path') path: string) {
+  @Post('compress')
+  async compressDir(@Query('path') path: string) {
     return this.filemanagerService.compress(path);
   }
 
-  @Post('decompress/:path')
-  async decompressDir(@Param('path') path: string) {
+  @Post('decompress')
+  async decompressDir(@Query('path') path: string) {
     return this.filemanagerService.decompress(path);
   }
 
   @Post('upload')
   async upload(@Req() req: FastifyRequest) {
-    let file;
-    let path = '';
+    let path = '.';
 
     for await (const part of req.parts()) {
-      if (part.type === 'file') file = part;
-
-      if (part.type === 'field' && part.fieldname === 'path')
+      if (part.type === 'field' && part.fieldname === 'path') {
         path = part.value as string;
+        continue;
+      }
+
+      if (part.type === 'file') {
+        return this.filemanagerService.upload(part, path);
+      }
     }
 
-    return this.filemanagerService.upload(file, path);
+    throw new BadRequestException('No file provided');
   }
 
-  @Get('download/:path')
-  async download(@Param('path') path: string, @Res() rep: FastifyReply) {
+  @Get('download')
+  async download(@Query('path') path: string, @Res() rep: FastifyReply) {
     return this.filemanagerService.download(path, rep);
   }
 
