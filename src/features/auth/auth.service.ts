@@ -63,7 +63,7 @@ export class AuthService {
   async signIn(data: SignInDto) {
     const user = await this.users.findByUsername(data.username);
     if (!user) throw new BadRequestException('User not found');
-
+    
     const isValid = await bcrypt.compare(data.password, user.password);
     if (!isValid) throw new BadRequestException("Passwords don't match");
 

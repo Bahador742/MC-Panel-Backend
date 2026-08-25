@@ -5,7 +5,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { OnEvent } from '@nestjs/event-emitter';
-import { MinecraftService } from './minecraft.service';
+import { MinecraftService, type ServerState } from './minecraft.service';
 import { Permission } from 'src/type & schema/types/user-permissions';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -20,6 +20,7 @@ interface AuthenticatedSocket extends Socket {
 
 @WebSocketGateway({
   namespace: '/minecraft',
+
   cors: {
     origin: process.env.FRONTEND_URL,
     credentials: true,
@@ -29,23 +30,27 @@ export class MinecarftGateway implements OnGatewayInit {
   @WebSocketServer()
   server!: Server;
 
+  private metricsInterval?: NodeJS.Timeout;
+
   constructor(
-    private minecraftService: MinecraftService,
-    private jwt: JwtService,
-    private config: ConfigService,
+    private readonly minecraftService: MinecraftService,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
   ) {}
 
-  private extractAccessToken(
-    cookieHeader: string | undefined,
-  ): string | undefined {
-    if (!cookieHeader) return undefined;
+  private extractAccessToken(cookieHeader?: string): string | undefined {
+    if (!cookieHeader) {
+      return undefined;
+    }
 
     const match = cookieHeader
       .split(';')
-      .map((c) => c.trim())
-      .find((c) => c.startsWith(`${accessTokenLabel}=`));
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith(`${accessTokenLabel}=`));
 
-    if (!match) return undefined;
+    if (!match) {
+      return undefined;
+    }
 
     return decodeURIComponent(match.slice(`${accessTokenLabel}=`.length));
   }
@@ -57,63 +62,74 @@ export class MinecarftGateway implements OnGatewayInit {
           socket.handshake.headers.cookie,
         );
 
-        if (!accessToken)
+        if (!accessToken) {
           return next(new Error('Unauthorized: no token provided'));
+        }
 
         try {
           const payload = await this.jwt.verifyAsync(accessToken, {
             secret: this.config.get('jwt.accessToken').secret,
           });
 
-          if (
-            !payload.isAdmin &&
-            !payload.permissions.includes(Permission.DASHBOARD)
-          )
-            return next(new Error('Forbidden: admin access required'));
+          const isAdmin = Boolean(payload.isAdmin);
+
+          const permissions: Permission[] = payload.permissions ?? [];
 
           const hasConsole =
-            payload.isAdmin || payload.permissions.includes(Permission.CONSOLE);
+            isAdmin || permissions.includes(Permission.CONSOLE);
+
           const hasDashboard =
-            payload.isAdmin ||
-            payload.permissions.includes(Permission.DASHBOARD);
+            isAdmin || permissions.includes(Permission.DASHBOARD);
 
           if (!hasConsole && !hasDashboard) {
-            return next(new Error('Forbidden: no access to this gateway'));
+            return next(new Error('Forbidden: no access to Minecraft gateway'));
           }
 
-          socket.user = payload;
+          socket.user = {
+            isAdmin,
+            permissions,
+          };
+
           next();
-        } catch (error) {
+        } catch {
           next(new Error('Unauthorized: invalid token'));
         }
       } catch {
         next(new Error('Unauthorized: invalid token'));
       }
     });
-
     this.server.on('connection', (socket: AuthenticatedSocket) => {
-      if (
-        socket.user?.isAdmin ||
-        socket.user?.permissions.includes(Permission.CONSOLE)
-      ) {
+      const isAdmin = socket.user?.isAdmin ?? false;
+      const permissions = socket.user?.permissions ?? [];
+
+      const hasConsole = isAdmin || permissions.includes(Permission.CONSOLE);
+
+      const hasDashboard =
+        isAdmin || permissions.includes(Permission.DASHBOARD);
+
+      if (hasConsole) {
         socket.join('console');
+        socket.emit('logs:init', this.minecraftService.getLogs());
+        socket.emit('errors:init', this.minecraftService.getErrors());
       }
-      if (
-        socket.user?.isAdmin ||
-        socket.user?.permissions.includes(Permission.DASHBOARD)
-      ) {
+
+      if (hasDashboard) {
         socket.join('dashboard');
+        socket.emit('stats', this.minecraftService.getState());
       }
     });
 
-    setInterval(async () => {
+    this.metricsInterval = setInterval(async () => {
       const usage = await this.minecraftService.getMinecraftRamUsage();
-      if (usage) {
-        this.server.to('dashboard').emit('metrics', {
-          cpu: usage.cpu,
-          ram: usage.ram
-        });
+
+      if (!usage) {
+        return;
       }
+
+      this.server.to('dashboard').emit('metrics', {
+        cpu: usage.cpu,
+        ram: usage.ram,
+      });
     }, 2000);
   }
 
@@ -128,7 +144,7 @@ export class MinecarftGateway implements OnGatewayInit {
   }
 
   @OnEvent('minecraft.stats')
-  handleStats(stats: string) {
+  handleStats(stats: ServerState) {
     this.server.to('dashboard').emit('stats', stats);
   }
 }
